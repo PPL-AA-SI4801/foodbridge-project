@@ -3,20 +3,16 @@
 namespace Tests\Browser;
 
 use App\Enums\FoodPostStatus;
+use App\Enums\FoodSource;
 use App\Enums\Role;
-use App\Models\DonorProfile;
-use App\Models\FoodCategory;
 use App\Models\FoodPost;
-use App\Models\RecipientProfile;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Laravel\Dusk\Browser;
+use PHPUnit\Framework\Assert;
 use Tests\DuskTestCase;
 
 class KatalogPanganTest extends DuskTestCase
 {
-    use DatabaseTruncation;
-
     public function test_penerima_dapat_membuka_katalog_pangan(): void
     {
         [$recipientUser] = $this->createRecipient();
@@ -29,8 +25,10 @@ class KatalogPanganTest extends DuskTestCase
                 ->assertPathIs('/penerima/katalog')
                 ->assertSee('Katalog Peta Pangan')
                 ->assertPresent('#catalog-search')
-                ->assertPresent('#category_id')
+                ->assertPresent('#catalog-filters')
                 ->assertPresent('#radius_km')
+                ->assertDontSee('Kategori Gizi')
+                ->assertDontSee('Semua Kategori')
                 ->assertPresent('#food-catalog-map')
                 ->pause(4000);
         });
@@ -40,8 +38,8 @@ class KatalogPanganTest extends DuskTestCase
     {
         [$recipientUser] = $this->createRecipient();
         [, $donorProfile] = $this->createDonor();
-        $category = FoodCategory::create(['nama_kategori' => 'Karbohidrat']);
-        $title = 'Nasi Tersedia '.uniqid();
+        $token = uniqid();
+        $title = 'Nasi Tersedia '.$token;
 
         FoodPost::create([
             'judul' => $title,
@@ -55,14 +53,12 @@ class KatalogPanganTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
+            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
         ]);
 
-        $this->browse(function (Browser $browser) use ($recipientUser, $title) {
+        $this->browse(function (Browser $browser) use ($recipientUser, $token, $title) {
             $browser->loginAs($recipientUser)
-                ->visit('/penerima/katalog')
-                ->pause(3000)
-                ->pause(3000)
+                ->visit('/penerima/katalog?q='.urlencode($token))
                 ->waitForText($title)
                 ->pause(3000)
                 ->assertSee($title)
@@ -75,8 +71,8 @@ class KatalogPanganTest extends DuskTestCase
     {
         [$recipientUser] = $this->createRecipient();
         [, $donorProfile] = $this->createDonor();
-        $category = FoodCategory::create(['nama_kategori' => 'Protein']);
-        $matchingTitle = 'Nasi Ayam Bakar '.uniqid();
+        $token = uniqid();
+        $matchingTitle = 'Nasi Ayam Bakar '.$token;
         $otherTitle = 'Roti Gandum '.uniqid();
 
         FoodPost::create([
@@ -91,7 +87,7 @@ class KatalogPanganTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
+            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
         ]);
 
         FoodPost::create([
@@ -106,81 +102,73 @@ class KatalogPanganTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
+            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
         ]);
 
-        $this->browse(function (Browser $browser) use ($recipientUser, $matchingTitle, $otherTitle) {
+        $this->browse(function (Browser $browser) use ($recipientUser, $token, $matchingTitle, $otherTitle) {
             $browser->loginAs($recipientUser)
                 ->visit('/penerima/katalog')
-                ->pause(3000)
-                ->pause(3000)
-                ->type('q', 'Ayam')
-                ->pause(2000)
+                ->type('q', $token)
                 ->press('Cari')
-                ->pause(3000)
                 ->waitForText($matchingTitle)
-                ->pause(3000)
                 ->assertSee($matchingTitle)
                 ->assertDontSee($otherTitle)
                 ->pause(4000);
         });
     }
 
-    public function test_penerima_dapat_memfilter_berdasarkan_kategori(): void
+    public function test_katalog_tidak_memiliki_filter_kategori_dan_filter_selalu_terlihat(): void
     {
         [$recipientUser] = $this->createRecipient();
-        [, $donorProfile] = $this->createDonor();
-        $protein = FoodCategory::create(['nama_kategori' => 'Protein']);
-        $sayuran = FoodCategory::create(['nama_kategori' => 'Sayuran']);
-        $proteinTitle = 'Telur Balado '.uniqid();
-        $vegetableTitle = 'Sup Bayam '.uniqid();
 
-        FoodPost::create([
-            'judul' => $proteinTitle,
-            'deskripsi' => 'Telur',
-            'foto' => 'food-posts/test.jpg',
-            'jumlah_porsi' => 10,
-            'sisa_porsi' => 10,
-            'alamat' => 'Jl. Protein',
-            'lat' => -6.204,
-            'lng' => 106.804,
-            'batas_konsumsi' => now()->addDay(),
-            'status' => FoodPostStatus::Tersedia,
-            'donor_id' => $donorProfile->id,
-            'category_id' => $protein->id,
-        ]);
-
-        FoodPost::create([
-            'judul' => $vegetableTitle,
-            'deskripsi' => 'Bayam',
-            'foto' => 'food-posts/test.jpg',
-            'jumlah_porsi' => 10,
-            'sisa_porsi' => 10,
-            'alamat' => 'Jl. Sayur',
-            'lat' => -6.205,
-            'lng' => 106.805,
-            'batas_konsumsi' => now()->addDay(),
-            'status' => FoodPostStatus::Tersedia,
-            'donor_id' => $donorProfile->id,
-            'category_id' => $sayuran->id,
-        ]);
-
-        $this->browse(function (Browser $browser) use ($recipientUser, $protein, $proteinTitle, $vegetableTitle) {
+        $this->browse(function (Browser $browser) use ($recipientUser) {
             $browser->loginAs($recipientUser)
                 ->visit('/penerima/katalog')
                 ->pause(3000)
                 ->pause(3000)
-                ->press('Filter')
-                ->pause(2000)
-                ->select('category_id', (string) $protein->id)
-                ->pause(2000)
-                ->press('Terapkan')
-                ->pause(3000)
-                ->waitForText($proteinTitle)
-                ->pause(3000)
-                ->assertSee($proteinTitle)
-                ->assertDontSee($vegetableTitle)
-                ->assertSee('Atur ulang')
+                ->assertPresent('#catalog-filters')
+                ->assertDontSee('Kategori Gizi')
+                ->assertDontSee('Semua Kategori')
+                ->assertSourceMissing('id="category_id"')
+                ->assertSee('Jenis donatur', true)
+                ->assertSee('Radius', true)
+                ->assertSee('Terapkan', true)
+                ->pause(4000);
+        });
+    }
+
+    public function test_katalog_menampilkan_tombol_detail_dan_modal(): void
+    {
+        [$recipientUser] = $this->createRecipient();
+        [, $donorProfile] = $this->createDonor();
+        $token = uniqid();
+        $title = 'Detail Dusk '.$token;
+
+        $foodPost = FoodPost::create([
+            'judul' => $title,
+            'deskripsi' => 'Makanan untuk modal detail',
+            'foto' => 'food-posts/test.jpg',
+            'jumlah_porsi' => 10,
+            'sisa_porsi' => 10,
+            'sumber_makanan' => FoodSource::SisaProgramMbg->value,
+            'alamat' => 'Jl. Detail',
+            'lat' => -6.201,
+            'lng' => 106.801,
+            'batas_konsumsi' => now()->addDay(),
+            'status' => FoodPostStatus::Tersedia,
+            'donor_id' => $donorProfile->id,
+        ]);
+
+        $this->browse(function (Browser $browser) use ($recipientUser, $foodPost, $token, $title) {
+            $browser->loginAs($recipientUser)
+                ->visit('/penerima/katalog?q='.urlencode($token))
+                ->waitForText($title)
+                ->click('[dusk="detail-toggle-'.$foodPost->id.'"]')
+                ->waitFor('#detail-modal-'.$foodPost->id)
+                ->assertSeeIn('#detail-modal-'.$foodPost->id, 'Detail makanan', true)
+                ->assertSee($title)
+                ->assertSee(FoodSource::SisaProgramMbg->value)
+                ->assertSee('Titik jemput')
                 ->pause(4000);
         });
     }
@@ -189,9 +177,9 @@ class KatalogPanganTest extends DuskTestCase
     {
         [$recipientUser, $recipientProfile] = $this->createRecipient(['lat' => -6.2, 'lng' => 106.8]);
         [, $donorProfile] = $this->createDonor();
-        $category = FoodCategory::create(['nama_kategori' => 'Karbohidrat']);
-        $nearTitle = 'Nasi Dalam Radius '.uniqid();
-        $farTitle = 'Nasi Luar Radius '.uniqid();
+        $token = uniqid();
+        $nearTitle = 'Nasi Dalam Radius '.$token;
+        $farTitle = 'Nasi Luar Radius '.$token;
 
         FoodPost::create([
             'judul' => $nearTitle,
@@ -205,7 +193,7 @@ class KatalogPanganTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
+            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
         ]);
 
         FoodPost::create([
@@ -220,25 +208,24 @@ class KatalogPanganTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
+            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
         ]);
 
-        $this->browse(function (Browser $browser) use ($recipientUser, $nearTitle, $farTitle) {
+        $this->browse(function (Browser $browser) use ($recipientUser, $token, $nearTitle, $farTitle) {
             $browser->loginAs($recipientUser)
-                ->visit('/penerima/katalog')
+                ->visit('/penerima/katalog?q='.urlencode($token))
                 ->pause(3000)
                 ->pause(3000)
-                ->press('Filter')
-                ->pause(2000)
                 ->select('radius_km', '5')
                 ->pause(2000)
                 ->press('Terapkan')
                 ->pause(3000)
+                ->assertQueryStringHas('radius_km', '5')
                 ->waitForText($nearTitle)
                 ->pause(3000)
                 ->assertSee($nearTitle)
                 ->assertDontSee($farTitle)
-                ->assertSee('Radius 5 km')
+                ->assertScript("document.querySelector('[dusk=\"map-radius\"]').innerText.includes('Radius 5 km')", true)
                 ->pause(4000);
         });
     }
@@ -247,11 +234,11 @@ class KatalogPanganTest extends DuskTestCase
     {
         [$recipientUser] = $this->createRecipient(['lat' => -6.2, 'lng' => 106.8]);
         [, $donorProfile] = $this->createDonor();
-        $category = FoodCategory::create(['nama_kategori' => 'Sayuran']);
-        $availableNearTitle = 'Tersedia Dekat '.uniqid();
-        $availableFarTitle = 'Tersedia Jauh '.uniqid();
-        $expiredTitle = 'Kedaluwarsa '.uniqid();
-        $soldOutTitle = 'Habis '.uniqid();
+        $token = uniqid();
+        $availableNearTitle = 'Tersedia Dekat '.$token;
+        $availableFarTitle = 'Tersedia Jauh '.$token;
+        $expiredTitle = 'Kedaluwarsa '.$token;
+        $soldOutTitle = 'Habis '.$token;
 
         FoodPost::create([
             'judul' => $availableNearTitle,
@@ -265,7 +252,7 @@ class KatalogPanganTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
+            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
         ]);
 
         FoodPost::create([
@@ -280,7 +267,7 @@ class KatalogPanganTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
+            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
         ]);
 
         FoodPost::create([
@@ -295,7 +282,7 @@ class KatalogPanganTest extends DuskTestCase
             'batas_konsumsi' => now()->subMinute(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
+            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
         ]);
 
         FoodPost::create([
@@ -310,22 +297,15 @@ class KatalogPanganTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Habis,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
+            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
         ]);
 
-        $this->browse(function (Browser $browser) use ($recipientUser, $availableNearTitle, $availableFarTitle, $expiredTitle, $soldOutTitle) {
+        $this->browse(function (Browser $browser) use ($recipientUser, $token, $availableNearTitle, $availableFarTitle, $expiredTitle, $soldOutTitle) {
             $browser->loginAs($recipientUser)
-                ->visit('/penerima/katalog')
-                ->pause(3000)
-                ->pause(3000)
-                ->press('Filter')
-                ->pause(2000)
+                ->visit('/penerima/katalog?q='.urlencode($token))
                 ->select('radius_km', '5')
-                ->pause(2000)
                 ->press('Terapkan')
-                ->pause(3000)
                 ->waitForText($availableNearTitle)
-                ->pause(3000)
                 ->assertSee($availableNearTitle)
                 ->assertDontSee($availableFarTitle)
                 ->assertDontSee($expiredTitle)
@@ -338,8 +318,8 @@ class KatalogPanganTest extends DuskTestCase
     {
         [$recipientUser] = $this->createRecipient();
         [, $donorProfile] = $this->createDonor();
-        $category = FoodCategory::create(['nama_kategori' => 'Buah']);
-        $title = 'Postingan Peta '.uniqid();
+        $token = uniqid();
+        $title = 'Postingan Peta '.$token;
 
         FoodPost::create([
             'judul' => $title,
@@ -353,22 +333,20 @@ class KatalogPanganTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
+            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
         ]);
 
-        $this->browse(function (Browser $browser) use ($recipientUser, $title) {
+        $this->browse(function (Browser $browser) use ($recipientUser, $token, $title) {
             $browser->loginAs($recipientUser)
-                ->visit('/penerima/katalog')
-                ->pause(3000)
+                ->visit('/penerima/katalog?q='.urlencode($token))
                 ->pause(3000)
                 ->waitForText($title)
-                ->pause(3000)
                 ->assertPresent('#food-catalog-map')
-                ->assertSee('1 titik makanan')
+                ->assertScript("document.querySelector('[dusk=\"map-summary\"]').innerText.includes('1 titik makanan')", true)
                 ->pause(3000);
 
             $markerCount = $browser->script('return document.querySelectorAll(".leaflet-marker-icon").length;');
-            \PHPUnit\Framework\Assert::assertGreaterThan(0, $markerCount[0] ?? 0);
+            Assert::assertGreaterThan(0, $markerCount[0] ?? 0);
             $browser->pause(4000);
         });
     }
@@ -377,11 +355,11 @@ class KatalogPanganTest extends DuskTestCase
     {
         [$recipientUser, $recipientProfile] = $this->createRecipient(['lat' => -6.2, 'lng' => 106.8]);
         [, $donorProfile] = $this->createDonor();
-        $category = FoodCategory::create(['nama_kategori' => 'Karbohidrat']);
 
-        $nearSoonTitle = 'Dekat Segera '.uniqid();
-        $nearLaterTitle = 'Dekat Nanti '.uniqid();
-        $farTitle = 'Jauh '.uniqid();
+        $token = uniqid();
+        $nearSoonTitle = 'Dekat Segera '.$token;
+        $nearLaterTitle = 'Dekat Nanti '.$token;
+        $farTitle = 'Jauh '.$token;
 
         FoodPost::create([
             'judul' => $nearSoonTitle,
@@ -395,7 +373,7 @@ class KatalogPanganTest extends DuskTestCase
             'batas_konsumsi' => now()->addHours(2),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
+            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
         ]);
 
         FoodPost::create([
@@ -410,7 +388,7 @@ class KatalogPanganTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
+            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
         ]);
 
         FoodPost::create([
@@ -425,19 +403,19 @@ class KatalogPanganTest extends DuskTestCase
             'batas_konsumsi' => now()->addMinutes(30),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
+            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
         ]);
 
-        $this->browse(function (Browser $browser) use ($recipientUser, $nearSoonTitle, $nearLaterTitle, $farTitle) {
+        $this->browse(function (Browser $browser) use ($recipientUser, $token, $nearSoonTitle, $nearLaterTitle, $farTitle) {
             $browser->loginAs($recipientUser)
-                ->visit('/penerima/katalog')
+                ->visit('/penerima/katalog?q='.urlencode($token))
                 ->pause(3000)
                 ->pause(3000)
                 ->waitForText($nearSoonTitle)
                 ->pause(3000);
 
             $orderedTitles = $browser->script('return Array.from(document.querySelectorAll("article h2")).map(function (element) { return element.textContent.trim(); });');
-            \PHPUnit\Framework\Assert::assertSame(
+            Assert::assertSame(
                 [$nearSoonTitle, $nearLaterTitle, $farTitle],
                 array_slice($orderedTitles[0] ?? [], 0, 3)
             );
