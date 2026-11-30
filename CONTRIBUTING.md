@@ -30,9 +30,9 @@ A PR may be marked **Ready to merge** only when ALL of the following hold:
    persistent `foodbridge_dusk` database and data may remain for inspection.
 2. **Laravel Dusk coverage** — the feature has Dusk (or affected browser) tests
    written and passing. Run them locally with `php artisan dusk` (or the targeted
-   filter) before requesting review, always served and migrated with
-   `--env=dusk.local` and reset only manually, as described in
-   `docs/TEST_RULE.md`.
+    filter) before requesting review, always served and migrated with
+    `--env=dusk` (or an isolated `.env.dusk.local` override) and reset only
+    manually, as described in `docs/TEST_RULE.md`.
 3. **Commit messages** use the Jira key format above.
 4. **PHPUnit passes** — `php artisan test` is green locally.
 5. **No debug code** (`dd()`, `console.log`, commented-out blocks).

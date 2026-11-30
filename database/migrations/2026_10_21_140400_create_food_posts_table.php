@@ -21,10 +21,10 @@ return new class extends Migration
             $table->string('alamat');
             $table->decimal('lat', 10, 7);
             $table->decimal('lng', 10, 7);
-            $table->timestamp('batas_konsumsi');
+            $table->timestamp('batas_konsumsi')->useCurrent();
             $table->string('status');
             $table->foreignId('donor_id')->constrained('donor_profiles')->restrictOnDelete();
-            $table->foreignId('category_id')->constrained('food_categories')->restrictOnDelete();
+            $table->foreignId('category_id')->nullable()->constrained('food_categories')->restrictOnDelete();
             $table->index(['status', 'batas_konsumsi']);
         });
     }

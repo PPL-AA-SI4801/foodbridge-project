@@ -6,15 +6,13 @@ use App\Enums\AccountStatus;
 use App\Enums\Role;
 use App\Models\InAppNotification;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 class AccountBlockingTest extends DuskTestCase
 {
-    use DatabaseTruncation;
-
     /**
      * TS-1: admin memblokir akun donor aktif dengan alasan yang valid.
      */
@@ -43,6 +41,7 @@ class AccountBlockingTest extends DuskTestCase
                 ->type("@block-reason-{$donor->id}", 'Terbukti menyalahgunakan data penerima.')
                 ->click("@block-user-{$donor->id}")
                 ->waitForText('Akun berhasil diblokir.')
+                ->visit('/admin/users?q='.urlencode($donor->email))
                 ->assertSee($donor->nama)
                 ->assertSee('Sudah diblokir');
         });
@@ -81,7 +80,7 @@ class AccountBlockingTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($admin, $donor) {
             // Tanpa alasan sama sekali.
             $browser->loginAs($admin)
-                ->visit('/admin/users')
+                ->visit('/admin/users?q='.urlencode($donor->email))
                 ->assertSee('Manajemen Pengguna')
                 ->click("@block-toggle-{$donor->id}")
                 ->click("@block-user-{$donor->id}")
@@ -89,7 +88,8 @@ class AccountBlockingTest extends DuskTestCase
                 ->assertSeeIn('@block-validation-error', 'Alasan pemblokiran wajib diisi.');
 
             // Alasan kurang dari 10 karakter.
-            $browser->click("@block-toggle-{$donor->id}")
+            $browser->visit('/admin/users?q='.urlencode($donor->email))
+                ->click("@block-toggle-{$donor->id}")
                 ->type("@block-reason-{$donor->id}", 'nakal')
                 ->click("@block-user-{$donor->id}")
                 ->waitFor('@block-validation-error')
@@ -125,7 +125,7 @@ class AccountBlockingTest extends DuskTestCase
         ]);
 
         $donor->donorProfile()->create([
-            'nama_usaha' => 'Dapur Dusk',
+            'nama_usaha' => 'Dapur Dusk '.strtolower(Str::random(10)),
             'jenis_usaha' => 'Restoran',
             'alamat' => 'Jl. Dusk No. 1, Jakarta',
             'lat' => -6.2,

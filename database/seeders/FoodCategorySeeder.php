@@ -12,16 +12,7 @@ class FoodCategorySeeder extends Seeder
      */
     public function run(): void
     {
-        $categories = [
-            'Karbohidrat',
-            'Protein',
-            'Sayuran',
-            'Buah-buahan',
-            'Lemak Sehat',
-            'Minuman',
-        ];
-
-        foreach ($categories as $category) {
+        foreach (FoodCategory::defaultNames() as $category) {
             FoodCategory::query()->firstOrCreate([
                 'nama_kategori' => $category,
             ]);

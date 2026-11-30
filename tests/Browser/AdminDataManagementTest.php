@@ -10,53 +10,57 @@ use App\Models\FoodCategory;
 use App\Models\FoodPost;
 use App\Models\RecipientProfile;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 class AdminDataManagementTest extends DuskTestCase
 {
-    use DatabaseTruncation;
-
     /**
      * Administrator dapat membuat akun donor lengkap dengan profil usahanya.
      */
     public function test_administrator_can_create_a_user(): void
     {
         $admin = $this->createAdmin();
+        $suffix = strtolower(Str::random(10));
+        $name = 'Donor Baru '.$suffix;
+        $email = 'donor-baru-'.$suffix.'@example.test';
+        $businessName = 'Dapur Baru '.$suffix;
 
-        $this->browse(function (Browser $browser) use ($admin) {
+        $this->browse(function (Browser $browser) use ($admin, $name, $email, $businessName) {
             $browser->loginAs($admin)
                 ->visit('/admin/users')
                 ->assertSee('Manajemen Pengguna')
-                ->clickLink('Buat Akun')
+                ->click('a[href$="/admin/users/create"]')
                 ->waitForLocation('/admin/users/create')
-                ->type('nama', 'Donor Baru Dusk')
-                ->type('email', 'donor-baru-dusk@example.test')
+                ->type('nama', $name)
+                ->type('email', $email)
                 ->type('no_hp', '081234567890')
                 ->select('role', 'donor')
-                ->waitFor('#nama_usaha')
+                ->waitFor('#donor_alamat:not([disabled])')
                 ->type('password', 'rahasia123')
                 ->type('password_confirmation', 'rahasia123')
-                ->type('nama_usaha', 'Dapur Baru Dusk')
+                ->type('nama_usaha', $businessName)
                 ->type('jenis_usaha', 'Restoran')
-                ->type('alamat', 'Jl. Baru Dusk No. 1')
-                ->clear('lat')
-                ->type('lat', '-6.2')
-                ->clear('lng')
-                ->type('lng', '106.8')
+                ->type('#donor_alamat', 'Jl. Baru Dusk No. 1')
+                ->clear('#donor_lat')
+                ->type('#donor_lat', '-6.2')
+                ->clear('#donor_lng')
+                ->type('#donor_lng', '106.8')
                 ->press('Simpan Akun')
                 ->waitForLocation('/admin/users')
                 ->assertSee('berhasil dibuat')
-                ->assertSee('Donor Baru Dusk')
-                ->assertSee('Dapur Baru Dusk');
+                ->assertSee($name)
+                ->visit('/admin/users?q='.urlencode($email))
+                ->waitForText($name)
+                ->assertSee($email);
         });
 
         $this->assertDatabaseHas('users', [
-            'email' => 'donor-baru-dusk@example.test',
+            'email' => $email,
             'role' => Role::Donor->value,
         ]);
-        $this->assertDatabaseHas('donor_profiles', ['nama_usaha' => 'Dapur Baru Dusk']);
+        $this->assertDatabaseHas('donor_profiles', ['nama_usaha' => $businessName]);
     }
 
     /**
@@ -65,21 +69,22 @@ class AdminDataManagementTest extends DuskTestCase
     public function test_administrator_can_create_a_category(): void
     {
         $admin = $this->createAdmin();
+        $categoryName = 'Makanan Berkuah '.strtolower(Str::random(10));
 
-        $this->browse(function (Browser $browser) use ($admin) {
+        $this->browse(function (Browser $browser) use ($admin, $categoryName) {
             $browser->loginAs($admin)
                 ->visit('/admin/categories')
                 ->assertSee('Kategori Gizi')
-                ->clickLink('Buat Kategori')
+                ->click('a[href$="/admin/categories/create"]')
                 ->waitForLocation('/admin/categories/create')
-                ->type('nama_kategori', 'Makanan Berkuah')
+                ->type('nama_kategori', $categoryName)
                 ->press('Simpan Kategori')
                 ->waitForLocation('/admin/categories')
                 ->assertSee('berhasil dibuat')
-                ->assertSee('Makanan Berkuah');
+                ->assertSee($categoryName);
         });
 
-        $this->assertDatabaseHas('food_categories', ['nama_kategori' => 'Makanan Berkuah']);
+        $this->assertDatabaseHas('food_categories', ['nama_kategori' => $categoryName]);
     }
 
     /**
@@ -90,14 +95,14 @@ class AdminDataManagementTest extends DuskTestCase
         $admin = $this->createAdmin();
         [, $donorProfile] = $this->createDonor();
         $recipient = $this->createRecipient();
-        $category = FoodCategory::create(['nama_kategori' => 'Karbohidrat']);
-        $post = $this->createFoodPost($donorProfile, $category);
+        $category = FoodCategory::create(['nama_kategori' => 'Karbohidrat '.strtolower(Str::random(10))]);
+        $post = $this->createFoodPost($donorProfile, $category, 'Nasi Kotak Dusk '.strtolower(Str::random(10)));
 
         $this->browse(function (Browser $browser) use ($admin, $recipient, $post) {
             $browser->loginAs($admin)
                 ->visit('/admin/claims')
                 ->assertSee('Manajemen Klaim')
-                ->clickLink('Buat Klaim')
+                ->click('a[href$="/admin/claims/create"]')
                 ->waitForLocation('/admin/claims/create')
                 ->select('recipient_id', (string) $recipient->id)
                 ->select('post_id', (string) $post->id)
@@ -109,7 +114,10 @@ class AdminDataManagementTest extends DuskTestCase
                 ->assertSee($post->judul);
         });
 
-        $claim = Claim::query()->sole();
+        $claim = Claim::query()
+            ->where('post_id', $post->id)
+            ->where('recipient_id', $recipient->id)
+            ->sole();
 
         $this->assertSame('pending', $claim->status);
 
@@ -125,7 +133,7 @@ class AdminDataManagementTest extends DuskTestCase
         });
 
         $this->assertSame('approved', $claim->fresh()->status);
-        $this->assertSame(7, $post->fresh()->sisa_porsi);
+        $this->assertSame(7, (int) $post->fresh()->sisa_porsi);
     }
 
     private function createAdmin(): User
@@ -141,13 +149,14 @@ class AdminDataManagementTest extends DuskTestCase
      */
     private function createDonor(): array
     {
+        $suffix = strtolower(Str::random(10));
         $user = User::factory()->create([
             'role' => Role::Donor,
             'status_akun' => 'aktif',
         ]);
 
         $profile = $user->donorProfile()->create([
-            'nama_usaha' => 'Dapur Dusk '.fake()->unique()->numerify('###'),
+            'nama_usaha' => 'Dapur Dusk '.$suffix,
             'jenis_usaha' => 'Restoran',
             'alamat' => 'Jl. Donor Dusk No. 1, Jakarta',
             'lat' => -6.2,
@@ -159,13 +168,14 @@ class AdminDataManagementTest extends DuskTestCase
 
     private function createRecipient(): RecipientProfile
     {
+        $suffix = strtolower(Str::random(10));
         $user = User::factory()->create([
             'role' => Role::Penerima,
             'status_akun' => 'aktif',
         ]);
 
         return $user->recipientProfile()->create([
-            'nama_lembaga' => 'Panti Dusk '.fake()->unique()->numerify('###'),
+            'nama_lembaga' => 'Panti Dusk '.$suffix,
             'jenis_lembaga' => 'Panti asuhan',
             'alamat' => 'Jl. Penerima Dusk No. 2, Jakarta',
             'lat' => -6.3,
@@ -173,10 +183,10 @@ class AdminDataManagementTest extends DuskTestCase
         ]);
     }
 
-    private function createFoodPost(DonorProfile $donor, FoodCategory $category): FoodPost
+    private function createFoodPost(DonorProfile $donor, FoodCategory $category, string $title): FoodPost
     {
         return FoodPost::create([
-            'judul' => 'Nasi Kotak Dusk',
+            'judul' => $title,
             'deskripsi' => 'Nasi kotak untuk pengujian admin.',
             'foto' => 'seed/placeholder.webp',
             'jumlah_porsi' => 10,
