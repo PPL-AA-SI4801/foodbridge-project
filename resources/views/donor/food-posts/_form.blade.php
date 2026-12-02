@@ -5,11 +5,12 @@
     $currentJudul = old('judul', $post?->judul ?? $prefill?->judul);
     $currentDeskripsi = old('deskripsi', $post?->deskripsi ?? $prefill?->deskripsi ?? '');
     $currentJumlahPorsi = old('jumlah_porsi', $post?->jumlah_porsi ?? $prefill?->jumlah_porsi ?? 1);
+    $currentLokasiPenjemputan = old('lokasi_penjemputan', $post?->lokasi_penjemputan ?? $donor->nama_usaha);
     $currentAlamat = old('alamat', $post?->alamat ?? $donor->alamat);
     $currentLat = old('lat', $post?->lat ?? $donor->lat);
     $currentLng = old('lng', $post?->lng ?? $donor->lng);
     $currentBatasKonsumsi = old('batas_konsumsi', $post?->batas_konsumsi?->format('Y-m-d\TH:i') ?? $prefill?->batas_waktu?->format('Y-m-d\TH:i'));
-    $currentCategoryId = old('category_id', $post?->category_id ?? $prefill?->category_id);
+    $currentCategoryId = old('category_id', $post?->category_id ?? $prefill?->category_id ?? ($post ? $categories->first()?->id : null));
     $currentCatatanKurir = (string) old('catatan_kurir', $post?->catatan_kurir ?? '');
 
     $selectedCategory = $categories->first(
@@ -60,13 +61,6 @@
                     Saat postingan diterbitkan, klaim otomatis disetujui untuk penerima ini.
                 </p>
             </div>
-        </div>
-    @endif
-
-    @if ($categories->isEmpty())
-        <div class="flex items-start gap-3 rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-800" role="alert">
-            <x-icon name="info" class="mt-0.5 h-4 w-4 shrink-0" />
-            <p>{{ __('Kategori makanan belum tersedia. Hubungi administrator sebelum membuat postingan.') }}</p>
         </div>
     @endif
 
@@ -133,6 +127,43 @@
                         >{{ $currentDeskripsi }}</textarea>
                         <x-input-error :messages="$errors->get('deskripsi')" class="mt-2" />
                     </div>
+
+                    <div data-category-picker>
+                        <p class="text-sm font-medium text-foreground">Jenis Makanan</p>
+
+                        <div class="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                            @foreach ($categories as $category)
+                                @php
+                                    $isSelected = (string) $currentCategoryId === (string) $category->id;
+                                    $iconName = $categoryIcons[strtolower($category->nama_kategori)] ?? 'utensils-crossed';
+                                    $inputId = $loop->first ? 'category_id' : 'category_id_'.$category->id;
+                                @endphp
+                                <label
+                                    for="{{ $inputId }}"
+                                    class="flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:text-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/20 {{ $isSelected ? 'border-primary bg-accent text-foreground' : 'border-border bg-background text-muted-foreground hover:border-primary/40 hover:bg-accent/40' }}"
+                                >
+                                    <input
+                                        id="{{ $inputId }}"
+                                        type="radio"
+                                        name="category_id"
+                                        value="{{ $category->id }}"
+                                        class="sr-only"
+                                        @checked($isSelected)
+                                        required
+                                    />
+                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg {{ $isSelected ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground' }}" data-category-icon-wrap>
+                                        <x-icon name="{{ $iconName }}" class="h-4 w-4" />
+                                    </span>
+                                    <span class="text-sm font-medium">{{ $category->nama_kategori }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+
+                        <p class="mt-2 text-xs text-muted-foreground" data-category-preview>
+                            {{ $selectedCategory ? 'Dipilih: '.$selectedCategory->nama_kategori : 'Pilih jenis makanan agar penerima mudah memfilter.' }}
+                        </p>
+                        <x-input-error :messages="$errors->get('category_id')" class="mt-2" />
+                    </div>
                 </div>
             </section>
 
@@ -189,59 +220,6 @@
                 </label>
 
                 <x-input-error :messages="$errors->get('foto')" class="mt-2" />
-            </section>
-
-            <section class="rounded-2xl border border-border bg-card p-5 sm:p-6">
-                <div class="flex items-start justify-between gap-4">
-                    <div class="flex items-start gap-3">
-                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
-                            <x-icon name="package" class="h-5 w-5" />
-                        </span>
-                        <div>
-                            <h2 class="text-base font-semibold text-foreground">Kategori Makanan</h2>
-                            <p class="mt-1 text-sm leading-6 text-muted-foreground">Pilih satu kategori utama agar mudah ditemukan penerima.</p>
-                        </div>
-                    </div>
-                    @if ($selectedCategory)
-                        <span class="hidden rounded-full bg-accent px-2.5 py-1 text-[11px] font-medium text-primary sm:inline-flex">
-                            {{ $selectedCategory->nama_kategori }}
-                        </span>
-                    @endif
-                </div>
-
-                <div class="mt-5 grid gap-3 sm:grid-cols-2">
-                    @forelse ($categories as $category)
-                        @php
-                            $categoryIcon = $categoryIcons[strtolower($category->nama_kategori)] ?? 'utensils-crossed';
-                        @endphp
-
-                        <label class="relative block cursor-pointer">
-                            <input
-                                type="radio"
-                                name="category_id"
-                                value="{{ $category->id }}"
-                                class="peer sr-only"
-                                @checked((string) $currentCategoryId === (string) $category->id)
-                                required
-                            />
-                            <span class="flex h-full items-center gap-3 rounded-xl border border-border bg-background p-3.5 pr-10 transition peer-checked:border-primary peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-primary/30 peer-focus-visible:ring-offset-2">
-                                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-card text-primary">
-                                    <x-icon :name="$categoryIcon" class="h-4 w-4" />
-                                </span>
-                                <span class="text-sm font-medium text-foreground">{{ $category->nama_kategori }}</span>
-                            </span>
-                            <span class="pointer-events-none absolute right-3 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 transition peer-checked:opacity-100">
-                                <x-icon name="check" class="h-3 w-3" />
-                            </span>
-                        </label>
-                    @empty
-                        <p class="rounded-xl border border-dashed border-border px-4 py-5 text-sm text-muted-foreground sm:col-span-2">
-                            Belum ada kategori yang dapat dipilih.
-                        </p>
-                    @endforelse
-                </div>
-
-                <x-input-error :messages="$errors->get('category_id')" class="mt-2" />
             </section>
 
             <section class="rounded-2xl border border-border bg-card p-5 sm:p-6">
@@ -390,7 +368,21 @@
                 </div>
 
                 <div class="mt-5">
-                    <label for="alamat" class="text-sm font-medium text-foreground">Lokasi Donatur Terdaftar</label>
+                    <label for="lokasi_penjemputan" class="text-sm font-medium text-foreground">Lokasi Penjemputan</label>
+                    <input
+                        id="lokasi_penjemputan"
+                        name="lokasi_penjemputan"
+                        type="text"
+                        value="{{ $currentLokasiPenjemputan }}"
+                        class="{{ $inputClasses }}"
+                        placeholder="Contoh: Depan Toko, Pintu Samping, atau Resepsionis"
+                    />
+                    <p class="mt-1.5 text-xs leading-5 text-muted-foreground">Nama titik jemput membantu kurir atau penerima menemukan lokasi.</p>
+                    <x-input-error :messages="$errors->get('lokasi_penjemputan')" class="mt-2" />
+                </div>
+
+                <div class="mt-4">
+                    <label for="alamat" class="text-sm font-medium text-foreground">Alamat Penjemputan</label>
                     <input
                         id="alamat"
                         name="alamat"
@@ -502,9 +494,9 @@
     <div class="rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div>
-                <a href="{{ route('donor.food-posts.index') }}" class="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition hover:text-foreground">
-                    <x-icon name="arrow-left" class="h-4 w-4" />
-                    Kembali ke daftar postingan
+                <a href="{{ route('donor.food-posts.index') }}" class="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground transition hover:bg-accent focus:outline-none focus:ring-2 focus:ring-primary/20">
+                    <x-icon name="x" class="h-4 w-4" />
+                    Batal
                 </a>
                 <p class="mt-2 text-sm leading-6 text-muted-foreground">
                     Periksa kembali foto, batas konsumsi, dan titik jemput sebelum menerbitkan.
@@ -532,7 +524,6 @@
                 <button
                     type="submit"
                     class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50"
-                    @disabled($categories->isEmpty())
                 >
                     {{ $submitLabel }}
                     <x-icon name="chevron-right" class="h-4 w-4" />
@@ -861,6 +852,52 @@
 
                 updateLocationStatus('Lokasi terdaftar digunakan sebagai titik jemput.');
             });
+        }
+
+        const categoryPicker = document.querySelector('[data-category-picker]');
+        const categoryInputs = categoryPicker ? Array.from(categoryPicker.querySelectorAll('input[name="category_id"]')) : [];
+        const categoryPreview = categoryPicker ? categoryPicker.querySelector('[data-category-preview]') : null;
+
+        if (categoryPicker && categoryInputs.length) {
+            const syncCategory = function () {
+                const selected = categoryInputs.find(function (input) { return input.checked; });
+
+                categoryInputs.forEach(function (input) {
+                    const label = input.closest('label');
+                    const iconWrap = label ? label.querySelector('[data-category-icon-wrap]') : null;
+                    const isSelected = input.checked;
+
+                    if (label) {
+                        label.classList.toggle('border-primary', isSelected);
+                        label.classList.toggle('bg-accent', isSelected);
+                        label.classList.toggle('text-foreground', isSelected);
+                        label.classList.toggle('border-border', !isSelected);
+                        label.classList.toggle('bg-background', !isSelected);
+                        label.classList.toggle('text-muted-foreground', !isSelected);
+                    }
+
+                    if (iconWrap) {
+                        iconWrap.classList.toggle('bg-primary', isSelected);
+                        iconWrap.classList.toggle('text-primary-foreground', isSelected);
+                        iconWrap.classList.toggle('bg-muted', !isSelected);
+                        iconWrap.classList.toggle('text-muted-foreground', !isSelected);
+                    }
+                });
+
+                if (categoryPreview) {
+                    const selectedLabel = selected && selected.closest('label');
+                    const selectedText = selectedLabel ? selectedLabel.querySelector('.text-sm.font-medium')?.textContent?.trim() : null;
+                    categoryPreview.textContent = selectedText
+                        ? 'Dipilih: ' + selectedText
+                        : 'Pilih jenis makanan agar penerima mudah memfilter.';
+                }
+            };
+
+            categoryInputs.forEach(function (input) {
+                input.addEventListener('change', syncCategory);
+            });
+
+            syncCategory();
         }
 
         setTimeout(function () {

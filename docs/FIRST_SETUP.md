@@ -178,7 +178,7 @@ php artisan migrate:status
 
 Every migration must show `Ran`, and the eleven application tables from the table above must exist in phpMyAdmin afterwards.
 
-**The demo accounts** — `php artisan migrate --seed` (or `migrate:fresh --seed`) creates one `aktif` account per role. All three use the password `password`:
+**The demo accounts** — `php artisan migrate --seed` (or `migrate:fresh --seed`) creates the main `aktif` account per role plus a few status-variant demo accounts. `php artisan db:seed` can be re-run safely to restore them with `updateOrCreate` without deleting other users. All use the password `password`:
 
 | Role | Email | Profile |
 |------|-------|---------|
@@ -192,16 +192,16 @@ Sign-in is refused while `status_akun` is `menunggu` (waiting for verification),
 
 ### Dusk test database (`foodbridge_dusk`)
 
-Browser tests (Laravel Dusk, `tests/Browser/`) never touch the dev `foodbridge` database. They load `.env.dusk.local` and run against a separate `foodbridge_dusk` database.
+Browser tests (Laravel Dusk, `tests/Browser/`) never touch the dev `foodbridge` database. They load the committed `.env.dusk` fallback and run against a separate `foodbridge_dusk` database. `tests/DuskTestCase.php` aborts if the Dusk process is not pointed at `foodbridge_dusk`.
 
-1. Create the env file from the template (`.env.dusk.local` is gitignored — never commit it):
+1. Use `.env.dusk` as-is for the standard local `root`/empty-password setup. Only when your MySQL credentials differ, copy the template to `.env.dusk.local` (gitignored — never commit it):
 
    ```powershell
    copy .env.dusk.local.example .env.dusk.local   # Windows (cmd)
    cp .env.dusk.local.example .env.dusk.local     # Unix / macOS / Git Bash
    ```
 
-   Then fill in `APP_KEY` (`php artisan key:generate --env=dusk.local`), `DB_PASSWORD`, and `DUSK_CHROME_BINARY` (absolute path to Chrome/Chromedriver on your machine).
+   Then fill in `APP_KEY` (`php artisan key:generate --env=dusk.local`), `DB_PASSWORD`, and `DUSK_CHROME_BINARY` (absolute path to Chrome/Chromedriver on your machine). Keep `DB_DATABASE=foodbridge_dusk`.
 2. Create the empty database (same credentials as Step 3, database name `foodbridge_dusk`):
 
    ```sql
@@ -211,15 +211,20 @@ Browser tests (Laravel Dusk, `tests/Browser/`) never touch the dev `foodbridge` 
 3. Build its schema — never point this at `foodbridge`:
 
    ```powershell
-   php artisan migrate --env=dusk.local --force
+   php artisan migrate --env=dusk --force
    ```
 
-4. Run the browser suite (needs `php artisan serve --env=dusk.local` on <http://localhost:8000> in another terminal):
+4. Run the browser suite (needs `php artisan serve --env=dusk` on <http://localhost:8000> in another terminal):
 
    ```powershell
-   php artisan dusk --env=dusk.local
-   php artisan dusk tests/Browser/AuthenticationTest.php --env=dusk.local   # single file
+   php artisan dusk
+   php artisan dusk tests/Browser/AuthenticationTest.php   # single file
    ```
+
+   Before running, make sure the built assets are current with `npm run build` and no stale
+   `public/hot` file is left behind. `public/hot` tells `@vite` to use a Vite dev server; if
+   `npm run dev` is not running, CSS/JS (including Alpine) will not load and Dusk clicks can
+   silently do nothing. Remove `public/hot` when using built assets.
 
 > Linux socket note: the example uses `DB_HOST=localhost` + `DB_SOCKET=/var/run/mysqld/mysqld.sock` (TCP is commonly disabled). On Laragon/XAMPP (Windows) use `DB_HOST=127.0.0.1`, port `3306`, and leave `DB_SOCKET` empty.
 

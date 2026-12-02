@@ -5,11 +5,11 @@ namespace Tests\Browser;
 use App\Enums\FoodRequestStatus;
 use App\Enums\Role;
 use App\Enums\UrgencyLevel;
+use App\Models\DonorProfile;
 use App\Models\FoodCategory;
 use App\Models\FoodRequest;
+use App\Models\RecipientProfile;
 use App\Models\User;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
@@ -37,14 +37,15 @@ class RequestBoardTest extends DuskTestCase
      */
     public function test_penerima_can_create_food_request_from_request_board(): void
     {
-        Artisan::call('migrate:fresh');
-
-        $category = FoodCategory::create(['nama_kategori' => 'Nasi & Lauk']);
+        $category = FoodCategory::create(['nama_kategori' => 'Nasi & Lauk '.strtolower(Str::random(8))]);
         $fixture = base_path('tests/Browser/fixtures/legalitas.pdf');
         $email = $this->uniqueEmail('penerima');
         $namaLembaga = $this->uniqueName('Panti Asuhan Harapan');
+        $token = strtolower(Str::random(10));
+        $firstTitle = 'Nasi Kotak untuk Anak Panti '.$token;
+        $secondTitle = 'Permintaan Bantuan Pangan Mendesak '.$token;
 
-        $this->browse(function (Browser $browser) use ($category, $fixture, $email, $namaLembaga) {
+        $this->browse(function (Browser $browser) use ($category, $fixture, $email, $namaLembaga, $firstTitle, $secondTitle) {
             $browser->logout()
                 ->visit('/register')
                 ->assertSee('Buat akun');
@@ -78,7 +79,7 @@ class RequestBoardTest extends DuskTestCase
                 ->assertSee('Siarkan Kebutuhan Pangan')
                 ->press('Buat Permintaan Kebutuhan')
                 ->waitFor('#judul')
-                ->type('judul', 'Nasi Kotak untuk Anak Panti')
+                ->type('judul', $firstTitle)
                 ->select('category_id', (string) $category->id)
                 ->clear('jumlah_porsi')
                 ->type('jumlah_porsi', '30')
@@ -88,12 +89,12 @@ class RequestBoardTest extends DuskTestCase
                 ->press('Siarkan ke Request Board')
                 ->waitForText('Permintaan kebutuhan makanan berhasil disiarkan ke Request Board')
                 ->assertPathIs('/recipient/requests')
-                ->assertSee('Nasi Kotak untuk Anak Panti')
+                ->assertSee($firstTitle)
                 ->assertSee('30 porsi dibutuhkan');
 
             $browser->press('Buat Permintaan Kebutuhan')
                 ->waitFor('#judul')
-                ->type('judul', 'Permintaan Bantuan Pangan Mendesak')
+                ->type('judul', $secondTitle)
                 ->select('category_id', (string) $category->id)
                 ->clear('jumlah_porsi')
                 ->type('jumlah_porsi', '20')
@@ -103,52 +104,31 @@ class RequestBoardTest extends DuskTestCase
                 ->press('Siarkan ke Request Board')
                 ->waitForText('Permintaan kebutuhan makanan berhasil disiarkan ke Request Board')
                 ->assertPathIs('/recipient/requests')
-                ->assertSee('Permintaan Bantuan Pangan Mendesak')
+                ->assertSee($secondTitle)
                 ->assertSee('20 porsi dibutuhkan')
                 ->logout();
         });
     }
 
     /**
-     * Donor mendaftar dan login melalui GUI, akun diaktifkan via DB, lalu memenuhi permintaan pertama dari test sebelumnya.
+     * Donor login melalui GUI dan memenuhi permintaan yang dibuat test ini sendiri.
      */
     public function test_donor_can_fulfil_open_request_on_request_board(): void
     {
-        $fixture = base_path('tests/Browser/fixtures/legalitas.pdf');
-        $email = $this->uniqueEmail('donor');
-        $namaUsaha = $this->uniqueName('Resto Berkah');
-        $foodRequest = FoodRequest::where('judul', 'Nasi Kotak untuk Anak Panti')->firstOrFail();
+        [, $recipientProfile] = $this->createRecipient();
+        [$donorUser] = $this->createDonor();
+        $foodRequest = $this->createRequest($recipientProfile, 'Nasi Kotak untuk Anak Panti '.strtolower(Str::random(8)));
 
-        $this->browse(function (Browser $browser) use ($fixture, $email, $namaUsaha, $foodRequest) {
+        $this->browse(function (Browser $browser) use ($donorUser, $foodRequest) {
             $browser->logout()
-                ->visit('/register')
-                ->assertSee('Buat akun')
-                ->type('@register-nama', 'Pemilik Resto Berkah')
-                ->type('@register-email', $email)
-                ->type('@register-no-hp', '081234567890')
-                ->type('@register-password', 'Password123!')
-                ->type('@register-password-confirmation', 'Password123!')
-                ->press('@register-next')
-                ->pause(500)
-                ->assertVisible('@register-nama-usaha')
-                ->type('@register-nama-usaha', $namaUsaha)
-                ->type('@register-jenis-usaha', 'Restoran')
-                ->type('@register-alamat', 'Jl. Donor No. 1, Jakarta')
-                ->select('@register-jenis-dokumen', 'nib')
-                ->attach('dokumen', $fixture)
-                ->press('@register-submit')
-                ->waitForText('Pendaftaran berhasil. Lengkapi dokumen Anda agar proses verifikasi bisa dilanjutkan.')
-                ->assertPathIs('/login');
-
-            User::where('email', $email)->update(['status_akun' => 'aktif']);
-
-            $browser->type('@login-email', $email)
-                ->type('@login-password', 'Password123!')
+                ->visit('/login')
+                ->type('@login-email', $donorUser->email)
+                ->type('@login-password', 'password')
                 ->press('@login-submit')
                 ->waitForLocation('/dashboard/donor')
-                ->visit('/donor/requests')
+                ->visit('/donor/requests?q='.urlencode($foodRequest->judul))
                 ->assertSee('Papan Kebutuhan Pangan Penerima')
-                ->assertSee('Nasi Kotak untuk Anak Panti')
+                ->assertSee($foodRequest->judul)
                 ->press('Penuhi Kebutuhan Ini')
                 ->waitFor("#post_id_{$foodRequest->id}")
                 ->press('Konfirmasi Pemenuhan')
@@ -157,32 +137,32 @@ class RequestBoardTest extends DuskTestCase
                 ->assertSee('Sedang Diproses')
                 ->logout();
         });
+
+        $this->assertSame(FoodRequestStatus::InProgress, $foodRequest->fresh()->status);
     }
 
     /**
-     * Administrator diinjeksi ke DB, login melalui GUI, dan menutup permintaan kedua yang dibuat pada test pertama.
+     * Administrator login melalui GUI dan menutup permintaan yang dibuat test ini sendiri.
      */
     public function test_administrator_can_view_and_moderate_request_board(): void
     {
-        $adminEmail = $this->uniqueEmail('admin');
-
-        User::factory()->create([
-            'email' => $adminEmail,
-            'password' => Hash::make('Password123!'),
+        [, $recipientProfile] = $this->createRecipient();
+        $admin = User::factory()->create([
             'role' => Role::Administrator,
             'status_akun' => 'aktif',
         ]);
+        $foodRequest = $this->createRequest($recipientProfile, 'Permintaan Bantuan Pangan Mendesak '.strtolower(Str::random(8)));
 
-        $this->browse(function (Browser $browser) use ($adminEmail) {
+        $this->browse(function (Browser $browser) use ($admin, $foodRequest) {
             $browser->logout()
                 ->visit('/login')
-                ->type('@login-email', $adminEmail)
-                ->type('@login-password', 'Password123!')
+                ->type('@login-email', $admin->email)
+                ->type('@login-password', 'password')
                 ->press('@login-submit')
                 ->waitForLocation('/dashboard/admin')
-                ->visit('/admin/requests')
+                ->visit('/admin/requests?q='.urlencode($foodRequest->judul))
                 ->assertSee('Request Board')
-                ->assertSee('Permintaan Bantuan Pangan Mendesak')
+                ->assertSee($foodRequest->judul)
                 ->press('Tutup')
                 ->acceptDialog()
                 ->waitForText('Permintaan kebutuhan makanan berhasil ditutup oleh Administrator')
@@ -191,10 +171,69 @@ class RequestBoardTest extends DuskTestCase
                 ->logout();
         });
 
-        $this->assertDatabaseHas('food_requests', [
-            'judul' => 'Permintaan Bantuan Pangan Mendesak',
-            'status' => FoodRequestStatus::Cancelled->value,
+        $this->assertSame(FoodRequestStatus::Cancelled, $foodRequest->fresh()->status);
+    }
+
+    /**
+     * @return array{0: User, 1: RecipientProfile}
+     */
+    private function createRecipient(): array
+    {
+        $user = User::factory()->create([
+            'email' => $this->uniqueEmail('penerima'),
+            'nama' => $this->uniqueName('Penerima Request'),
+            'role' => Role::Penerima,
+            'status_akun' => 'aktif',
+        ]);
+
+        $profile = $user->recipientProfile()->create([
+            'nama_lembaga' => $this->uniqueName('Panti Request'),
+            'jenis_lembaga' => 'Panti Asuhan',
+            'alamat' => 'Jl. Penerima No. 2, Jakarta',
+            'lat' => -6.2,
+            'lng' => 106.8,
+        ]);
+
+        return [$user, $profile];
+    }
+
+    /**
+     * @return array{0: User, 1: DonorProfile}
+     */
+    private function createDonor(): array
+    {
+        $user = User::factory()->create([
+            'email' => $this->uniqueEmail('donor'),
+            'nama' => $this->uniqueName('Donor Request'),
+            'role' => Role::Donor,
+            'status_akun' => 'aktif',
+        ]);
+
+        $profile = $user->donorProfile()->create([
+            'nama_usaha' => $this->uniqueName('Resto Request'),
+            'jenis_usaha' => 'Restoran',
+            'alamat' => 'Jl. Donor No. 1, Jakarta',
+            'lat' => -6.21,
+            'lng' => 106.81,
+        ]);
+
+        return [$user, $profile];
+    }
+
+    private function createRequest(RecipientProfile $recipientProfile, string $title): FoodRequest
+    {
+        $category = FoodCategory::firstOrCreate(['nama_kategori' => 'Nasi & Lauk']);
+
+        return FoodRequest::create([
+            'recipient_id' => $recipientProfile->id,
+            'category_id' => $category->id,
+            'judul' => $title,
+            'deskripsi' => 'Kebutuhan pangan untuk pengujian Request Board.',
+            'jumlah_porsi' => 20,
+            'urgency_level' => UrgencyLevel::Mendesak->value,
+            'metode_penerimaan' => 'fleksibel',
+            'batas_waktu' => now()->addDay(),
+            'status' => FoodRequestStatus::Open->value,
         ]);
     }
 }
-

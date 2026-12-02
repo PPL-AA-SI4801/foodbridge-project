@@ -207,6 +207,45 @@ class ClaimPageTest extends TestCase
         $this->assertDatabaseCount('claims', 3);
     }
 
+    public function test_store_rejects_a_post_that_is_no_longer_available(): void
+    {
+        [$recipient] = $this->recipientProfile();
+        $category = $this->foodCategory();
+        $donor = $this->donorProfile();
+        $unavailablePost = $this->foodPost($donor, $category, [
+            'judul' => 'Makanan Tidak Tersedia',
+            'status' => FoodPostStatus::Habis,
+            'sisa_porsi' => 5,
+        ]);
+
+        $this->actingAs($recipient->user)
+            ->from(route('recipient.catalog.index'))
+            ->post(route('recipient.claims.store', $unavailablePost), ['jumlah_porsi' => 1])
+            ->assertRedirect(route('recipient.catalog.index'))
+            ->assertSessionHasErrors('jumlah_porsi');
+
+        $this->assertDatabaseCount('claims', 0);
+    }
+
+    public function test_store_rejects_a_post_that_already_has_a_claim(): void
+    {
+        [$claimant] = $this->recipientProfile();
+        [$otherRecipient] = $this->recipientProfile();
+        $category = $this->foodCategory();
+        $donor = $this->donorProfile();
+        $claimedPost = $this->foodPost($donor, $category, ['judul' => 'Makanan Sudah Diklaim']);
+
+        $this->claim($claimant, $claimedPost);
+
+        $this->actingAs($otherRecipient->user)
+            ->from(route('recipient.catalog.index'))
+            ->post(route('recipient.claims.store', $claimedPost), ['jumlah_porsi' => 1])
+            ->assertRedirect(route('recipient.catalog.index'))
+            ->assertSessionHasErrors('jumlah_porsi');
+
+        $this->assertDatabaseCount('claims', 1);
+    }
+
     public function test_claim_seeder_is_idempotent_and_covers_every_demo_status(): void
     {
         $this->seed([

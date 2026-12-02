@@ -7,6 +7,7 @@ use App\Enums\VerificationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
+use App\Support\DemoAccounts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,6 +25,23 @@ class AuthenticatedSessionController extends Controller
         $isReverification = false;
         $completenessNote = null;
         $email = session('pending_verification_email');
+        $demoAccounts = collect();
+
+        if (app()->environment(['local', 'testing'])) {
+            $availableDemoUsers = User::query()
+                ->whereIn('email', DemoAccounts::emails())
+                ->where('status_akun', AccountStatus::Aktif)
+                ->get(['email', 'nama'])
+                ->keyBy('email');
+
+            $demoAccounts = collect(DemoAccounts::options())
+                ->filter(fn (array $account): bool => $availableDemoUsers->has($account['email']))
+                ->map(fn (array $account): array => [
+                    ...$account,
+                    'label' => $availableDemoUsers->get($account['email'])->nama ?: $account['label'],
+                ])
+                ->values();
+        }
 
         if (is_string($email) && $email !== '') {
             $user = User::where('email', $email)->first();
@@ -48,6 +66,7 @@ class AuthenticatedSessionController extends Controller
             'needsCompleteness' => $needsCompleteness,
             'isReverification' => $isReverification,
             'completenessNote' => $completenessNote,
+            'demoAccounts' => $demoAccounts,
         ]);
     }
 

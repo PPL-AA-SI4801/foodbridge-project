@@ -7,6 +7,7 @@ use App\Models\Claim;
 use App\Models\FoodCategory;
 use App\Models\FoodPost;
 use App\Models\RecipientProfile;
+use App\Services\RecipientClaimService;
 use App\Support\Geo;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -17,7 +18,7 @@ class FoodCatalogController extends Controller
     /**
      * Display available food posts near the authenticated recipient.
      */
-    public function index(Request $request): View
+    public function index(Request $request, RecipientClaimService $claimService): View
     {
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
@@ -28,9 +29,7 @@ class FoodCatalogController extends Controller
         $recipient = $this->recipientProfile($request);
         $recipientLocation = Geo::coordinate($recipient->lat, $recipient->lng);
         $search = trim($validated['q'] ?? '');
-        $selectedCategoryId = isset($validated['category_id'])
-            ? (int) $validated['category_id']
-            : null;
+        $selectedCategoryId = isset($validated['category_id']) ? (int) $validated['category_id'] : null;
         $requestedRadiusKm = isset($validated['radius_km'])
             ? (int) $validated['radius_km']
             : null;
@@ -38,11 +37,11 @@ class FoodCatalogController extends Controller
         $effectiveRadiusKm = $selectedRadiusKm;
 
         $foodPosts = FoodPost::query()
-            ->available()
-            ->with(['category', 'donor'])
+            ->availableForCatalog()
+            ->with(['donor', 'category'])
             ->when(
                 $selectedCategoryId !== null,
-                fn ($query, $categoryId) => $query->where('category_id', $categoryId),
+                fn ($query) => $query->where('category_id', $selectedCategoryId),
             )
             ->when($search !== '', function ($query) use ($search): void {
                 $term = '%'.$search.'%';
@@ -51,8 +50,7 @@ class FoodCatalogController extends Controller
                     $query->where('judul', 'like', $term)
                         ->orWhere('deskripsi', 'like', $term)
                         ->orWhere('alamat', 'like', $term)
-                        ->orWhereHas('donor', fn ($donorQuery) => $donorQuery->where('nama_usaha', 'like', $term))
-                        ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->where('nama_kategori', 'like', $term));
+                        ->orWhereHas('donor', fn ($donorQuery) => $donorQuery->where('nama_usaha', 'like', $term));
                 });
             })
             ->orderBy('batas_konsumsi')
@@ -104,9 +102,12 @@ class FoodCatalogController extends Controller
                 return [
                     'id' => $foodPost->id,
                     'judul' => $foodPost->judul,
-                    'alamat' => $foodPost->alamat,
-                    'donor' => $foodPost->donor?->nama_usaha,
                     'category' => $foodPost->category?->nama_kategori,
+                    'lokasi' => $foodPost->lokasi_penjemputan,
+                    'alamat' => $foodPost->alamat,
+                    'catatan' => $foodPost->catatan_kurir,
+                    'batas_konsumsi' => $foodPost->batas_konsumsi->format('d M Y, H:i'),
+                    'donor' => $foodPost->donor?->nama_usaha,
                     'porsi' => $foodPost->sisa_porsi,
                     'lat' => $location[0],
                     'lng' => $location[1],
@@ -131,14 +132,12 @@ class FoodCatalogController extends Controller
             ],
         );
 
-        $categories = FoodCategory::query()
-            ->orderBy('nama_kategori')
-            ->get();
-
         $dailyClaimedPortions = (int) Claim::query()
             ->where('recipient_id', $recipient->id)
             ->whereDate('tanggal_klaim', today())
             ->sum('jumlah_porsi');
+        $quota = $claimService->quotaSummary($recipient->id);
+        $categories = FoodCategory::query()->orderBy('nama_kategori')->get();
 
         return view('recipient.catalog.index', compact(
             'availableCount',
@@ -147,6 +146,7 @@ class FoodCatalogController extends Controller
             'effectiveRadiusKm',
             'foodPosts',
             'mapPosts',
+            'quota',
             'recipient',
             'recipientLocation',
             'search',

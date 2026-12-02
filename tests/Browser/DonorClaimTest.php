@@ -11,6 +11,7 @@ use App\Models\Claim;
 use App\Models\FoodCategory;
 use App\Models\FoodPost;
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
@@ -159,7 +160,7 @@ class DonorClaimTest extends DuskTestCase
     private function createFoodPost($donorProfile, $category, array $overrides = []): FoodPost
     {
         return FoodPost::create(array_merge([
-            'judul' => 'Nasi Kotak Donasi ' . Str::random(6),
+            'judul' => 'Nasi Kotak Donasi '.Str::random(6),
             'deskripsi' => 'Makanan untuk uji persetujuan',
             'foto' => 'food-posts/sample.jpg',
             'jumlah_porsi' => 20,
@@ -167,7 +168,7 @@ class DonorClaimTest extends DuskTestCase
             'alamat' => 'Jl. Donor No. 1, Jakarta',
             'lat' => -6.2,
             'lng' => 106.8,
-            'batas_konsumsi' => now()->addHours(6),
+            'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
             'category_id' => $category->id,
@@ -199,8 +200,8 @@ class DonorClaimTest extends DuskTestCase
             // Diawali dengan registrasi donor baru dan login via UI
             [$donorAUser, $donorAProfile] = $this->registerAndLoginDonor($browser);
 
-            $postA = $this->createFoodPost($donorAProfile, $category, ['judul' => 'Makanan Donor A ' . Str::random(5)]);
-            $postB = $this->createFoodPost($donorBProfile, $category, ['judul' => 'Makanan Donor B ' . Str::random(5)]);
+            $postA = $this->createFoodPost($donorAProfile, $category, ['judul' => 'Makanan Donor A '.Str::random(5)]);
+            $postB = $this->createFoodPost($donorBProfile, $category, ['judul' => 'Makanan Donor B '.Str::random(5)]);
 
             $this->createClaim($postA, $recipientProfile, 3, 'pending');
             $this->createClaim($postB, $recipientProfile, 2, 'pending');
@@ -294,7 +295,7 @@ class DonorClaimTest extends DuskTestCase
         [$donorBUser, $donorBProfile] = $this->createDonor();
         [$recipientUser, $recipientProfile] = $this->createRecipient();
 
-        $postA = $this->createFoodPost($donorAProfile, $category, ['judul' => 'Makanan Donor A ' . Str::random(5)]);
+        $postA = $this->createFoodPost($donorAProfile, $category, ['judul' => 'Makanan Donor A '.Str::random(5)]);
         $claim = $this->createClaim($postA, $recipientProfile, 4, 'pending');
 
         $this->browse(function (Browser $browser) use ($donorBUser, $postA) {
@@ -304,7 +305,7 @@ class DonorClaimTest extends DuskTestCase
                 ->assertDontSee($postA->judul);
         });
 
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $this->actingAs($donorBUser);
 
         $response = $this->patch(route('donor.claims.approve', $claim));
@@ -327,7 +328,7 @@ class DonorClaimTest extends DuskTestCase
         $foodPost = $this->createFoodPost($donorProfile, $category, ['sisa_porsi' => 20, 'jumlah_porsi' => 20]);
         $claim = $this->createClaim($foodPost, $recipientProfile, 5, 'pending');
 
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $this->actingAs($donorUser);
 
         // 2. Persetujuan pertama: klaim disetujui, sisa porsi berkurang 20 -> 15
@@ -436,7 +437,7 @@ class DonorClaimTest extends DuskTestCase
                 ->assertSee('403');
         });
 
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
 
         // 1. Penerima kirim request ke endpoint setujui -> 403 Forbidden
         $this->actingAs($recipientUser);
@@ -472,7 +473,7 @@ class DonorClaimTest extends DuskTestCase
                 ->assertSee('Kelola Klaim Masuk');
         });
 
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $this->actingAs($donorUser);
 
         $response = $this->patch('/donor/claims/999999/approve');

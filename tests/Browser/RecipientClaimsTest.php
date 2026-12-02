@@ -11,14 +11,12 @@ use App\Models\FoodCategory;
 use App\Models\FoodPost;
 use App\Models\RecipientProfile;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 class RecipientClaimsTest extends DuskTestCase
 {
-    use DatabaseTruncation;
-
     public function test_penerima_can_view_daily_quota_and_claim_list(): void
     {
         [$recipientUser, $recipient] = $this->createRecipient();
@@ -121,7 +119,7 @@ class RecipientClaimsTest extends DuskTestCase
         ]);
 
         $profile = $user->recipientProfile()->create([
-            'nama_lembaga' => 'Panti Dusk '.fake()->unique()->numerify('###'),
+            'nama_lembaga' => 'Panti Dusk '.Str::random(10),
             'jenis_lembaga' => 'Panti Asuhan',
             'alamat' => 'Jl. Penerima Dusk No. 2, Jakarta',
             'lat' => -6.2,
@@ -139,7 +137,7 @@ class RecipientClaimsTest extends DuskTestCase
         ]);
 
         return $user->donorProfile()->create([
-            'nama_usaha' => $name.' '.fake()->unique()->numerify('###'),
+            'nama_usaha' => $name.' '.Str::random(10),
             'jenis_usaha' => 'Restoran',
             'alamat' => 'Jl. Donor Dusk No. 1, Bandung',
             'lat' => -6.2,

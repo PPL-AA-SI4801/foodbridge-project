@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['judul', 'deskripsi', 'foto', 'jumlah_porsi', 'sisa_porsi', 'alamat', 'catatan_kurir', 'lat', 'lng', 'batas_konsumsi', 'status', 'donor_id', 'category_id'])]
+#[Fillable(['judul', 'deskripsi', 'foto', 'jumlah_porsi', 'sisa_porsi', 'lokasi_penjemputan', 'alamat', 'catatan_kurir', 'lat', 'lng', 'batas_konsumsi', 'status', 'donor_id', 'category_id'])]
 #[WithoutTimestamps]
 class FoodPost extends Model
 {
@@ -37,6 +37,14 @@ class FoodPost extends Model
         $query->where('status', FoodPostStatus::Tersedia->value)
             ->where('sisa_porsi', '>', 0)
             ->where('batas_konsumsi', '>', now());
+    }
+
+    /**
+     * Limit the query to available posts that no recipient has claimed yet.
+     */
+    public function scopeAvailableForCatalog(Builder $query): void
+    {
+        $query->available()->doesntHave('claims');
     }
 
     /**
