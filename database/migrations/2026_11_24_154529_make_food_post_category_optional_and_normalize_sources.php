@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\FoodSource;
 use App\Models\FoodCategory;
 use App\Models\FoodPost;
 use Illuminate\Database\Migrations\Migration;
@@ -21,21 +20,6 @@ return new class extends Migration
                 $table->unsignedBigInteger('category_id')->nullable()->change();
             });
         }
-
-        FoodPost::query()
-            ->whereNull('sumber_makanan')
-            ->orWhere('sumber_makanan', '')
-            ->update(['sumber_makanan' => FoodSource::SisaKulinerKomersial->value]);
-
-        FoodPost::query()
-            ->whereNotIn('sumber_makanan', FoodSource::values())
-            ->chunkById(100, function ($foodPosts): void {
-                foreach ($foodPosts as $foodPost) {
-                    $foodPost->update([
-                        'sumber_makanan' => FoodSource::fromLegacyValue($foodPost->sumber_makanan)->value,
-                    ]);
-                }
-            });
     }
 
     /**
