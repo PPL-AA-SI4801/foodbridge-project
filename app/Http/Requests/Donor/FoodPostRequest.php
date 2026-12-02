@@ -2,11 +2,9 @@
 
 namespace App\Http\Requests\Donor;
 
-use App\Enums\FoodSource;
 use App\Enums\Role;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class FoodPostRequest extends FormRequest
 {
@@ -27,7 +25,6 @@ class FoodPostRequest extends FormRequest
     {
         return [
             'judul' => ['required', 'string', 'max:255'],
-            'sumber_makanan' => ['required', Rule::enum(FoodSource::class)],
             'deskripsi' => ['required', 'string', 'max:255'],
             'foto' => $this->isMethod('post')
                 ? ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048']
@@ -39,6 +36,7 @@ class FoodPostRequest extends FormRequest
             'lat' => ['required', 'numeric', 'between:-90,90'],
             'lng' => ['required', 'numeric', 'between:-180,180'],
             'batas_konsumsi' => ['required', 'date', 'after:now'],
+            'category_id' => ['required', 'integer', 'exists:food_categories,id'],
         ];
     }
 
@@ -51,7 +49,6 @@ class FoodPostRequest extends FormRequest
     {
         return [
             'judul' => 'judul',
-            'sumber_makanan' => 'sumber makanan',
             'deskripsi' => 'deskripsi',
             'foto' => 'foto',
             'jumlah_porsi' => 'jumlah porsi',
@@ -61,6 +58,7 @@ class FoodPostRequest extends FormRequest
             'lat' => 'latitude',
             'lng' => 'longitude',
             'batas_konsumsi' => 'batas konsumsi',
+            'category_id' => 'jenis makanan',
         ];
     }
 
@@ -82,7 +80,6 @@ class FoodPostRequest extends FormRequest
             'date' => ':attribute harus berupa tanggal yang valid.',
             'after' => ':attribute harus setelah :date.',
             'exists' => ':attribute yang dipilih tidak valid.',
-            'enum' => ':attribute yang dipilih tidak valid.',
             'image' => ':attribute harus berupa gambar.',
             'mimes' => ':attribute harus berformat JPG, JPEG, atau PNG.',
             'foto.max' => 'Foto maksimal 2 MB.',

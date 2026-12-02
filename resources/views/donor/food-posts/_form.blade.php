@@ -3,7 +3,6 @@
     $prefill = $prefillRequest ?? null;
     $isCreate = $post === null;
     $currentJudul = old('judul', $post?->judul ?? $prefill?->judul);
-    $currentSumberMakanan = old('sumber_makanan', $post?->sumber_makanan);
     $currentDeskripsi = old('deskripsi', $post?->deskripsi ?? $prefill?->deskripsi ?? '');
     $currentJumlahPorsi = old('jumlah_porsi', $post?->jumlah_porsi ?? $prefill?->jumlah_porsi ?? 1);
     $currentLokasiPenjemputan = old('lokasi_penjemputan', $post?->lokasi_penjemputan ?? $donor->nama_usaha);
@@ -11,11 +10,20 @@
     $currentLat = old('lat', $post?->lat ?? $donor->lat);
     $currentLng = old('lng', $post?->lng ?? $donor->lng);
     $currentBatasKonsumsi = old('batas_konsumsi', $post?->batas_konsumsi?->format('Y-m-d\TH:i') ?? $prefill?->batas_waktu?->format('Y-m-d\TH:i'));
+    $currentCategoryId = old('category_id', $post?->category_id ?? $prefill?->category_id ?? ($post ? $categories->first()?->id : null));
     $currentCatatanKurir = (string) old('catatan_kurir', $post?->catatan_kurir ?? '');
 
-    $sourceOptions = [
-        \App\Enums\FoodSource::SisaKulinerKomersial->value => 'Sisa dari restoran, katering, atau dapur kuliner.',
-        \App\Enums\FoodSource::SisaProgramMbg->value => 'Sisa dari program Makanan Bergizi Gratis sekolah.',
+    $selectedCategory = $categories->first(
+        fn ($category) => (string) $category->id === (string) $currentCategoryId
+    );
+
+    $categoryIcons = [
+        'karbohidrat' => 'package',
+        'protein' => 'utensils-crossed',
+        'sayuran' => 'leaf',
+        'buah-buahan' => 'leaf',
+        'lemak sehat' => 'droplets',
+        'minuman' => 'cup-soda',
     ];
 
     $deadlinePreview = 'Belum ditentukan';
@@ -103,40 +111,6 @@
                         <x-input-error :messages="$errors->get('judul')" class="mt-2" />
                     </div>
 
-                    <fieldset>
-                        <legend class="text-sm font-medium text-foreground">Sumber Makanan</legend>
-                        <p class="mt-1 text-xs leading-5 text-muted-foreground">Pilih satu sumber sesuai asal makanan yang dibagikan.</p>
-
-                        <div class="mt-3 grid gap-3 sm:grid-cols-2">
-                            @foreach ($sourceOptions as $sourceValue => $sourceDescription)
-                                <label class="relative block cursor-pointer">
-                                    <input
-                                        type="radio"
-                                        name="sumber_makanan"
-                                        value="{{ $sourceValue }}"
-                                        class="peer sr-only"
-                                        @checked($currentSumberMakanan === $sourceValue)
-                                        required
-                                    />
-                                    <span class="flex h-full items-start gap-3 rounded-xl border border-border bg-background p-3.5 pr-10 transition peer-checked:border-primary peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-primary/30 peer-focus-visible:ring-offset-2">
-                                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-card text-primary">
-                                            <x-icon name="{{ $sourceValue === \App\Enums\FoodSource::SisaProgramMbg->value ? 'leaf' : 'utensils-crossed' }}" class="h-4 w-4" />
-                                        </span>
-                                        <span class="min-w-0">
-                                            <span class="block text-sm font-medium text-foreground">{{ $sourceValue }}</span>
-                                            <span class="mt-0.5 block text-xs leading-5 text-muted-foreground">{{ $sourceDescription }}</span>
-                                        </span>
-                                    </span>
-                                    <span class="pointer-events-none absolute right-3 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 transition peer-checked:opacity-100">
-                                        <x-icon name="check" class="h-3 w-3" />
-                                    </span>
-                                </label>
-                            @endforeach
-                        </div>
-
-                        <x-input-error :messages="$errors->get('sumber_makanan')" class="mt-2" />
-                    </fieldset>
-
                     <div>
                         <div class="flex items-center justify-between gap-3">
                             <label for="deskripsi" class="text-sm font-medium text-foreground">Deskripsi Singkat</label>
@@ -152,6 +126,43 @@
                             required
                         >{{ $currentDeskripsi }}</textarea>
                         <x-input-error :messages="$errors->get('deskripsi')" class="mt-2" />
+                    </div>
+
+                    <div data-category-picker>
+                        <p class="text-sm font-medium text-foreground">Jenis Makanan</p>
+
+                        <div class="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                            @foreach ($categories as $category)
+                                @php
+                                    $isSelected = (string) $currentCategoryId === (string) $category->id;
+                                    $iconName = $categoryIcons[strtolower($category->nama_kategori)] ?? 'utensils-crossed';
+                                    $inputId = $loop->first ? 'category_id' : 'category_id_'.$category->id;
+                                @endphp
+                                <label
+                                    for="{{ $inputId }}"
+                                    class="flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:text-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/20 {{ $isSelected ? 'border-primary bg-accent text-foreground' : 'border-border bg-background text-muted-foreground hover:border-primary/40 hover:bg-accent/40' }}"
+                                >
+                                    <input
+                                        id="{{ $inputId }}"
+                                        type="radio"
+                                        name="category_id"
+                                        value="{{ $category->id }}"
+                                        class="sr-only"
+                                        @checked($isSelected)
+                                        required
+                                    />
+                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg {{ $isSelected ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground' }}" data-category-icon-wrap>
+                                        <x-icon name="{{ $iconName }}" class="h-4 w-4" />
+                                    </span>
+                                    <span class="text-sm font-medium">{{ $category->nama_kategori }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+
+                        <p class="mt-2 text-xs text-muted-foreground" data-category-preview>
+                            {{ $selectedCategory ? 'Dipilih: '.$selectedCategory->nama_kategori : 'Pilih jenis makanan agar penerima mudah memfilter.' }}
+                        </p>
+                        <x-input-error :messages="$errors->get('category_id')" class="mt-2" />
                     </div>
                 </div>
             </section>
@@ -841,6 +852,52 @@
 
                 updateLocationStatus('Lokasi terdaftar digunakan sebagai titik jemput.');
             });
+        }
+
+        const categoryPicker = document.querySelector('[data-category-picker]');
+        const categoryInputs = categoryPicker ? Array.from(categoryPicker.querySelectorAll('input[name="category_id"]')) : [];
+        const categoryPreview = categoryPicker ? categoryPicker.querySelector('[data-category-preview]') : null;
+
+        if (categoryPicker && categoryInputs.length) {
+            const syncCategory = function () {
+                const selected = categoryInputs.find(function (input) { return input.checked; });
+
+                categoryInputs.forEach(function (input) {
+                    const label = input.closest('label');
+                    const iconWrap = label ? label.querySelector('[data-category-icon-wrap]') : null;
+                    const isSelected = input.checked;
+
+                    if (label) {
+                        label.classList.toggle('border-primary', isSelected);
+                        label.classList.toggle('bg-accent', isSelected);
+                        label.classList.toggle('text-foreground', isSelected);
+                        label.classList.toggle('border-border', !isSelected);
+                        label.classList.toggle('bg-background', !isSelected);
+                        label.classList.toggle('text-muted-foreground', !isSelected);
+                    }
+
+                    if (iconWrap) {
+                        iconWrap.classList.toggle('bg-primary', isSelected);
+                        iconWrap.classList.toggle('text-primary-foreground', isSelected);
+                        iconWrap.classList.toggle('bg-muted', !isSelected);
+                        iconWrap.classList.toggle('text-muted-foreground', !isSelected);
+                    }
+                });
+
+                if (categoryPreview) {
+                    const selectedLabel = selected && selected.closest('label');
+                    const selectedText = selectedLabel ? selectedLabel.querySelector('.text-sm.font-medium')?.textContent?.trim() : null;
+                    categoryPreview.textContent = selectedText
+                        ? 'Dipilih: ' + selectedText
+                        : 'Pilih jenis makanan agar penerima mudah memfilter.';
+                }
+            };
+
+            categoryInputs.forEach(function (input) {
+                input.addEventListener('change', syncCategory);
+            });
+
+            syncCategory();
         }
 
         setTimeout(function () {

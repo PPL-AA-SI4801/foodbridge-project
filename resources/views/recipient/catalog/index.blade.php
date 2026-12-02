@@ -1,6 +1,7 @@
 @php
+    $selectedCategory = $categories->firstWhere('id', $selectedCategoryId);
     $hasActiveFilters = $search !== ''
-        || $selectedDonorType !== null
+        || $selectedCategoryId !== null
         || ($selectedRadiusKm !== null && $recipientLocation !== null);
     $resetFiltersUrl = route('recipient.catalog.index');
 @endphp
@@ -12,13 +13,13 @@
     :quota="$quota"
 >
     <div class="mx-auto max-w-[1600px] lg:px-6 lg:py-6">
-        <div class="lg:grid lg:h-[calc(100dvh-7rem)] lg:min-h-[44rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
-            <aside class="flex min-h-0 min-w-0 flex-col border-b border-border bg-card lg:order-2 lg:overflow-hidden lg:rounded-3xl lg:border">
-                <div class="border-b border-border p-4 sm:p-5">
+        <div class="flex flex-col lg:grid lg:h-[calc(100dvh-7rem)] lg:min-h-[44rem] lg:grid-cols-2 lg:items-stretch lg:gap-6">
+            <aside class="flex min-h-0 min-w-0 flex-col border-b border-border bg-card lg:order-2 lg:h-full lg:overflow-hidden lg:rounded-3xl lg:border">
+                <div class="border-b border-border p-3 sm:p-4">
                     <div class="flex items-start justify-between gap-4">
                         <div>
                             <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Penerima / Yayasan</p>
-                            <h1 class="mt-1.5 text-2xl font-semibold tracking-tight text-foreground">Katalog Peta Pangan</h1>
+                            <h1 class="mt-1 text-xl font-semibold tracking-tight text-foreground">Katalog Peta Pangan</h1>
                             <p class="mt-1.5 max-w-md text-sm leading-6 text-muted-foreground">
                                 Temukan surplus makanan layak konsumsi di sekitar lembaga Anda.
                             </p>
@@ -29,7 +30,7 @@
                         </span>
                     </div>
 
-                    <form method="GET" action="{{ route('recipient.catalog.index') }}" class="mt-5">
+                    <form method="GET" action="{{ route('recipient.catalog.index') }}" class="mt-3">
                         <div class="relative">
                             <x-icon name="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <input
@@ -48,7 +49,7 @@
                             </button>
                         </div>
 
-                        <div class="mt-3 flex items-center justify-between gap-3">
+                        <div class="mt-2 flex items-center justify-between gap-3">
                             <p class="flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground">
                                 <span class="h-2 w-2 shrink-0 rounded-full bg-primary"></span>
                                 <span class="truncate">
@@ -65,22 +66,24 @@
                             @endif
                         </div>
 
-                        <div id="catalog-filters" class="mt-3 rounded-xl border border-border bg-background p-3">
-                            <div class="grid gap-3 sm:grid-cols-2">
+                        <div id="catalog-filters" class="mt-2 rounded-xl border border-border bg-background p-2">
+                            <div class="grid gap-2 sm:grid-cols-2">
                                 <div>
-                                    <label for="sumber_makanan" class="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Jenis donatur</label>
+                                    <label for="category_id" class="text-[11px] font-semibold tracking-[0.08em] text-muted-foreground">Jenis Makanan</label>
                                     <select
-                                        id="sumber_makanan"
-                                        name="sumber_makanan"
-                                        class="mt-1.5 h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                        id="category_id"
+                                        name="category_id"
+                                        dusk="category-filter"
+                                        class="mt-1 h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                                     >
-                                        <option value="">Semua donatur</option>
-                                        @foreach ($donorTypes as $donorType)
-                                            <option value="{{ $donorType }}" @selected($selectedDonorType === $donorType)>
-                                                {{ $donorType }}
+                                        <option value="">Semua kategori</option>
+                                        @foreach ($categories as $category)
+                                            <option value="{{ $category->id }}" @selected($selectedCategoryId === $category->id)>
+                                                {{ $category->nama_kategori }}
                                             </option>
                                         @endforeach
                                     </select>
+
                                 </div>
 
                                 <div>
@@ -88,7 +91,7 @@
                                     <select
                                         id="radius_km"
                                         name="radius_km"
-                                        class="mt-1.5 h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+                                        class="mt-1 h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
                                         @disabled($recipientLocation === null)
                                     >
                                         <option value="">Semua jarak</option>
@@ -108,7 +111,7 @@
                                 </div>
                             </div>
 
-                            <div class="mt-3 flex items-center justify-between gap-3">
+                            <div class="mt-2 flex items-center justify-between gap-3">
                                 @if ($hasActiveFilters)
                                     <a href="{{ $resetFiltersUrl }}" class="text-xs font-medium text-muted-foreground transition hover:text-foreground">Atur ulang</a>
                                 @else
@@ -130,10 +133,10 @@
                                     </span>
                                 @endif
 
-                                @if ($selectedDonorType !== null)
+                                @if ($selectedCategory)
                                     <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-medium text-foreground">
-                                        <x-icon name="building-2" class="h-3 w-3 text-muted-foreground" />
-                                        {{ $selectedDonorType }}
+                                        <x-icon name="utensils-crossed" class="h-3 w-3 text-muted-foreground" />
+                                        {{ $selectedCategory->nama_kategori }}
                                     </span>
                                 @endif
 
@@ -250,10 +253,9 @@
                                             </div>
 
                                             <h2 class="mt-1 line-clamp-2 text-sm font-semibold leading-5 text-foreground">{{ $foodPost->judul }}</h2>
-
-                                            <p class="mt-1 truncate text-[11px] text-muted-foreground">
-                                                Sumber: {{ $foodPost->sumber_makanan ?? \App\Enums\FoodSource::SisaKulinerKomersial->value }}
-                                            </p>
+                                            @if ($foodPost->category)
+                                                <p class="mt-1 text-[11px] font-medium text-primary">{{ $foodPost->category->nama_kategori }}</p>
+                                            @endif
 
                                             @if ($foodPost->lokasi_penjemputan)
                                                 <p class="mt-0.5 truncate text-[11px] text-muted-foreground" title="{{ $foodPost->lokasi_penjemputan }}">
@@ -372,7 +374,7 @@
                                             </button>
                                         </div>
 
-                                        <div class="mt-3 flex items-center justify-between gap-3">
+                            <div class="mt-2 flex items-center justify-between gap-3">
                                             <p class="text-[11px] leading-4 text-muted-foreground">Klaim menunggu persetujuan donor.</p>
 
                                             <button
@@ -426,12 +428,12 @@
 
                                             <dl class="mt-4 space-y-2.5 border-t border-border pt-4 text-sm">
                                                 <div class="flex items-start justify-between gap-4">
-                                                    <dt class="text-muted-foreground">Sumber</dt>
-                                                    <dd class="text-right font-medium text-foreground">{{ $foodPost->sumber_makanan ?? \App\Enums\FoodSource::SisaKulinerKomersial->value }}</dd>
-                                                </div>
-                                                <div class="flex items-start justify-between gap-4">
                                                     <dt class="text-muted-foreground">Donatur</dt>
                                                     <dd class="text-right font-medium text-foreground">{{ $foodPost->donor?->nama_usaha ?? 'Donatur FoodBridge' }}</dd>
+                                                </div>
+                                                <div class="flex items-start justify-between gap-4">
+                                                    <dt class="text-muted-foreground">Jenis Makanan</dt>
+                                                    <dd class="text-right font-medium text-foreground">{{ $foodPost->category?->nama_kategori ?? '—' }}</dd>
                                                 </div>
                                                 <div class="flex items-start justify-between gap-4">
                                                     <dt class="text-muted-foreground">Porsi</dt>
@@ -496,7 +498,7 @@
                 @endif
             </aside>
 
-            <section class="relative min-h-[30rem] min-w-0 overflow-hidden border-b border-border bg-muted lg:order-1 lg:min-h-0 lg:rounded-3xl lg:border lg:border-border">
+            <section class="relative order-first min-h-[22rem] min-w-0 overflow-hidden border-b border-border bg-muted sm:min-h-[26rem] lg:order-1 lg:h-full lg:min-h-0 lg:rounded-3xl lg:border lg:border-border">
                 <div id="food-catalog-map" class="absolute inset-0 z-0"></div>
 
                 <div class="pointer-events-none absolute inset-x-4 top-4 z-10 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -728,17 +730,16 @@
                 meta.className = 'fb-map-popup__meta';
                 stats.className = 'fb-map-popup__stats';
 
-                eyebrow.textContent = post.sumber || 'Sisa Kuliner Komersial';
+                eyebrow.textContent = post.category || 'Makanan tersedia';
                 title.textContent = post.judul;
-                meta.textContent = (post.donor || 'Donatur FoodBridge') + ' · ' + (post.lokasi || post.alamat);
+                meta.textContent = (post.donor || 'Donatur FoodBridge') + ' � ' + (post.lokasi || post.alamat);
 
                 const detail = document.createElement('p');
                 detail.className = 'fb-map-popup__meta';
                 detail.textContent = [
-                    post.sumber ? 'Sumber: ' + post.sumber : null,
                     post.batas_konsumsi ? 'Batas: ' + post.batas_konsumsi : null,
                     post.catatan ? 'Catatan: ' + post.catatan : null,
-                ].filter(Boolean).join(' · ');
+                ].filter(Boolean).join(' � ');
 
                 appendStat(stats, post.porsi + ' porsi', false);
                 appendStat(stats, 'Sisa ' + post.time_left, Boolean(post.is_urgent));

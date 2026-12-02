@@ -3,10 +3,10 @@
 namespace Tests\Feature\Recipient;
 
 use App\Enums\FoodPostStatus;
-use App\Enums\FoodSource;
 use App\Enums\Role;
 use App\Models\Claim;
 use App\Models\DonorProfile;
+use App\Models\FoodCategory;
 use App\Models\FoodPost;
 use App\Models\RecipientProfile;
 use App\Models\User;
@@ -95,23 +95,25 @@ class FoodCatalogTest extends TestCase
             ->assertDontSee($rejectedClaimPost->judul);
     }
 
-    public function test_catalog_does_not_expose_a_nutrition_category_filter(): void
+    public function test_catalog_can_be_filtered_by_food_category(): void
     {
         [$recipient] = $this->recipientProfile();
         $donor = $this->donorProfile();
-        $firstPost = $this->foodPost($donor, ['judul' => 'Telur Balado']);
-        $secondPost = $this->foodPost($donor, ['judul' => 'Sup Bayam']);
+        $protein = FoodCategory::create(['nama_kategori' => 'Protein']);
+        $sayuran = FoodCategory::create(['nama_kategori' => 'Sayuran']);
+
+        $matchingPost = $this->foodPost($donor, ['judul' => 'Telur Balado', 'category_id' => $protein->id]);
+        $otherPost = $this->foodPost($donor, ['judul' => 'Sup Bayam', 'category_id' => $sayuran->id]);
 
         $response = $this->actingAs($recipient->user)->get(route('recipient.catalog.index', [
-            'category_id' => 1,
+            'category_id' => $protein->id,
         ]));
 
         $response
             ->assertOk()
-            ->assertSee($firstPost->judul)
-            ->assertSee($secondPost->judul)
-            ->assertDontSee('Kategori gizi')
-            ->assertDontSee('name="category_id"', false);
+            ->assertSee('Jenis Makanan')
+            ->assertSee($matchingPost->judul)
+            ->assertDontSee($otherPost->judul);
     }
 
     public function test_catalog_filters_are_always_visible_and_map_is_on_the_left(): void
@@ -125,12 +127,13 @@ class FoodCatalogTest extends TestCase
             ->assertOk()
             ->assertSee('id="catalog-filters"', false)
             ->assertSee('Filter diterapkan pada katalog dan peta.')
-            ->assertSee('Jenis donatur')
+            ->assertDontSee('Jenis donatur')
             ->assertSee('Radius')
             ->assertDontSee('filtersOpen')
             ->assertSee('lg:order-1', false)
             ->assertSee('lg:order-2', false)
-            ->assertSee('lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]', false);
+            ->assertSee('lg:grid-cols-2', false)
+            ->assertSee('lg:items-stretch', false);
     }
 
     public function test_catalog_post_card_has_a_detail_button_and_modal(): void
@@ -144,8 +147,7 @@ class FoodCatalogTest extends TestCase
             ->assertOk()
             ->assertSee('Detail')
             ->assertSee('detail-toggle-'.$foodPost->id, false)
-            ->assertSee('detail-modal-'.$foodPost->id, false)
-            ->assertSee('Sumber: '.FoodSource::SisaKulinerKomersial->value);
+            ->assertSee('detail-modal-'.$foodPost->id, false);
     }
 
     public function test_catalog_can_be_searched_by_food_donor_or_location(): void
@@ -261,32 +263,7 @@ class FoodCatalogTest extends TestCase
             ->assertSee('4 porsi');
     }
 
-    public function test_catalog_can_be_filtered_by_donor_type(): void
-    {
-        [$recipient] = $this->recipientProfile();
-        $donor = $this->donorProfile();
-
-        $matchingPost = $this->foodPost($donor, [
-            'judul' => 'Makanan Program MBG',
-            'sumber_makanan' => FoodSource::SisaProgramMbg->value,
-        ]);
-        $otherPost = $this->foodPost($donor, [
-            'judul' => 'Makanan Kuliner',
-            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
-        ]);
-
-        $response = $this->actingAs($recipient->user)->get(route('recipient.catalog.index', [
-            'sumber_makanan' => FoodSource::SisaProgramMbg->value,
-        ]));
-
-        $response
-            ->assertOk()
-            ->assertSee($matchingPost->judul)
-            ->assertDontSee($otherPost->judul)
-            ->assertSee(FoodSource::SisaProgramMbg->value);
-    }
-
-    public function test_catalog_only_offers_the_two_food_source_filters(): void
+    public function test_catalog_does_not_expose_a_food_source_filter(): void
     {
         [$recipient] = $this->recipientProfile();
         $this->foodPost($this->donorProfile());
@@ -294,12 +271,10 @@ class FoodCatalogTest extends TestCase
         $this->actingAs($recipient->user)
             ->get(route('recipient.catalog.index'))
             ->assertOk()
-            ->assertViewHas('donorTypes', [
-                FoodSource::SisaKulinerKomersial->value,
-                FoodSource::SisaProgramMbg->value,
-            ])
-            ->assertSee('name="sumber_makanan"', false)
-            ->assertDontSee('name="jenis_usaha"', false);
+            ->assertDontSee('Jenis donatur')
+            ->assertDontSee('name="sumber_makanan"', false)
+            ->assertSee('name="radius_km"', false)
+            ->assertSee('Terapkan');
     }
 
     public function test_catalog_shows_live_quota_and_hides_claim_buttons_when_exhausted(): void
@@ -335,7 +310,6 @@ class FoodCatalogTest extends TestCase
         [$recipient] = $this->recipientProfile();
         $donor = $this->donorProfile();
         $foodPost = $this->foodPost($donor, [
-            'sumber_makanan' => FoodSource::SisaProgramMbg->value,
             'lokasi_penjemputan' => 'Gudang belakang',
             'catatan_kurir' => 'Hubungi satpam',
         ]);
@@ -349,7 +323,6 @@ class FoodCatalogTest extends TestCase
                 $post = $mapPosts->firstWhere('id', $foodPost->id);
 
                 $this->assertNotNull($post);
-                $this->assertSame(FoodSource::SisaProgramMbg->value, $post['sumber']);
                 $this->assertSame('Gudang belakang', $post['lokasi']);
                 $this->assertSame('Hubungi satpam', $post['catatan']);
                 $this->assertSame($foodPost->batas_konsumsi->format('d M Y, H:i'), $post['batas_konsumsi']);
@@ -555,7 +528,6 @@ class FoodCatalogTest extends TestCase
             'foto' => 'food-posts/test.jpg',
             'jumlah_porsi' => 10,
             'sisa_porsi' => 10,
-            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
             'alamat' => 'Jl. Merdeka 1',
             'lat' => -6.2,
             'lng' => 106.8,

@@ -3,10 +3,10 @@
 namespace Tests\Feature\Donor;
 
 use App\Enums\FoodPostStatus;
-use App\Enums\FoodSource;
 use App\Enums\Role;
 use App\Models\Claim;
 use App\Models\DonorProfile;
+use App\Models\FoodCategory;
 use App\Models\FoodPost;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,24 +25,24 @@ class FoodPostTest extends TestCase
     {
         [$donor] = $this->donorProfile();
         [$otherDonor] = $this->donorProfile();
+        $category = $this->category('Karbohidrat');
 
-        $ownPost = $this->foodPost($donor, ['judul' => 'Makanan Sendiri']);
-        $otherPost = $this->foodPost($otherDonor, ['judul' => 'Makanan Donor Lain']);
+        $ownPost = $this->foodPost($donor, ['judul' => 'Makanan Sendiri', 'category_id' => $category->id]);
+        $otherPost = $this->foodPost($otherDonor, ['judul' => 'Makanan Donor Lain', 'category_id' => $category->id]);
 
         $response = $this->actingAs($donor->user)->get(route('donor.food-posts.index'));
 
         $response
             ->assertOk()
             ->assertSee($ownPost->judul)
-            ->assertSee('Sumber')
-            ->assertSee(FoodSource::SisaKulinerKomersial->value)
-            ->assertDontSee('Kategori')
+            ->assertSee('Karbohidrat')
             ->assertDontSee($otherPost->judul);
     }
 
     public function test_create_page_shows_the_revised_donor_form(): void
     {
         [$donor] = $this->donorProfile();
+        $this->category('Karbohidrat');
 
         $response = $this->actingAs($donor->user)->get(route('donor.food-posts.create'));
 
@@ -51,6 +51,7 @@ class FoodPostTest extends TestCase
             ->assertSee('Posting Surplus Makanan')
             ->assertSee('Protokol Keamanan Otomatis')
             ->assertSee('Detail Makanan Berlebih')
+            ->assertSee('Jenis Makanan')
             ->assertSee('Batas Aman Konsumsi')
             ->assertSee('Titik & Instruksi Jemput', false)
             ->assertSee('Catatan Khusus untuk Kurir / Resepsionis')
@@ -59,22 +60,18 @@ class FoodPostTest extends TestCase
             ->assertSee('Simpan sebagai Draf')
             ->assertSee('Draf belum tersedia pada versi ini.')
             ->assertSee('Terbitkan Postingan Sekarang')
-            ->assertSee('Sumber Makanan')
-            ->assertSee(FoodSource::SisaKulinerKomersial->value)
-            ->assertSee(FoodSource::SisaProgramMbg->value)
             ->assertSee('Lokasi Penjemputan')
-            ->assertSee('name="sumber_makanan"', false)
             ->assertSee('name="lokasi_penjemputan"', false)
-            ->assertDontSee('Kategori Makanan')
-            ->assertDontSee('name="category_id"', false)
-            ->assertDontSee('Kategori makanan belum tersedia.')
+            ->assertSee('name="category_id"', false)
+            ->assertSee('Karbohidrat')
             ->assertSee('Batal');
     }
 
     public function test_edit_page_uses_the_shared_donor_form(): void
     {
         [$donor] = $this->donorProfile();
-        $foodPost = $this->foodPost($donor);
+        $category = $this->category('Protein');
+        $foodPost = $this->foodPost($donor, ['category_id' => $category->id]);
 
         $response = $this->actingAs($donor->user)->get(route('donor.food-posts.edit', $foodPost));
 
@@ -83,9 +80,9 @@ class FoodPostTest extends TestCase
             ->assertSee('Ubah Postingan Makanan')
             ->assertSee('Simpan Perubahan')
             ->assertSee('Foto saat ini tersimpan')
-            ->assertSee(FoodSource::SisaKulinerKomersial->value)
-            ->assertDontSee('Kategori Makanan')
-            ->assertDontSee('name="category_id"', false)
+            ->assertSee('Jenis Makanan')
+            ->assertSee('name="category_id"', false)
+            ->assertSee('Protein')
             ->assertDontSee('Simpan sebagai Draf');
     }
 
@@ -94,13 +91,14 @@ class FoodPostTest extends TestCase
         Storage::fake('public');
 
         [$donor] = $this->donorProfile();
+        $category = $this->category('Karbohidrat');
 
         $response = $this->actingAs($donor->user)->post(route('donor.food-posts.store'), $this->validPayload([
             'judul' => 'Nasi Box Ayam',
             'jumlah_porsi' => 12,
-            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
             'lokasi_penjemputan' => 'Gudang belakang',
             'catatan_kurir' => 'Hubungi resepsionis sebelum tiba.',
+            'category_id' => $category->id,
             'foto' => UploadedFile::fake()->create('makanan.jpg', 100, 'image/jpeg'),
         ]));
 
@@ -112,10 +110,9 @@ class FoodPostTest extends TestCase
 
         $this->assertSame('Nasi Box Ayam', $foodPost->judul);
         $this->assertSame($donor->id, $foodPost->donor_id);
-        $this->assertNull($foodPost->category_id);
+        $this->assertSame($category->id, $foodPost->category_id);
         $this->assertSame(12, $foodPost->jumlah_porsi);
         $this->assertSame(12, $foodPost->sisa_porsi);
-        $this->assertSame(FoodSource::SisaKulinerKomersial->value, $foodPost->sumber_makanan);
         $this->assertSame('Gudang belakang', $foodPost->lokasi_penjemputan);
         $this->assertSame('Hubungi resepsionis sebelum tiba.', $foodPost->catatan_kurir);
         $this->assertSame(FoodPostStatus::Tersedia, $foodPost->status);
@@ -143,30 +140,6 @@ class FoodPostTest extends TestCase
         );
     }
 
-    public function test_food_source_is_required_and_limited_to_the_two_available_options(): void
-    {
-        Storage::fake('public');
-
-        [$donor] = $this->donorProfile();
-
-        $this->actingAs($donor->user)->post(route('donor.food-posts.store'), $this->validPayload([
-            'sumber_makanan' => null,
-            'foto' => UploadedFile::fake()->create('tanpa-sumber.jpg', 100, 'image/jpeg'),
-        ]))->assertSessionHasErrors('sumber_makanan');
-
-        $this->actingAs($donor->user)->post(route('donor.food-posts.store'), $this->validPayload([
-            'sumber_makanan' => 'Dapur sendiri',
-            'foto' => UploadedFile::fake()->create('sumber-invalid.jpg', 100, 'image/jpeg'),
-        ]))->assertSessionHasErrors('sumber_makanan');
-
-        $this->actingAs($donor->user)->post(route('donor.food-posts.store'), $this->validPayload([
-            'sumber_makanan' => FoodSource::SisaProgramMbg->value,
-            'foto' => UploadedFile::fake()->create('sumber-valid.jpg', 100, 'image/jpeg'),
-        ]))->assertSessionHasNoErrors();
-
-        $this->assertSame(FoodSource::SisaProgramMbg->value, FoodPost::query()->sole()->sumber_makanan);
-    }
-
     public function test_pickup_details_are_limited_to_255_characters(): void
     {
         Storage::fake('public');
@@ -174,10 +147,9 @@ class FoodPostTest extends TestCase
         [$donor] = $this->donorProfile();
 
         $this->actingAs($donor->user)->post(route('donor.food-posts.store'), $this->validPayload([
-            'sumber_makanan' => str_repeat('a', 256),
             'lokasi_penjemputan' => str_repeat('b', 256),
             'foto' => UploadedFile::fake()->create('terlalu-panjang.jpg', 100, 'image/jpeg'),
-        ]))->assertSessionHasErrors(['sumber_makanan', 'lokasi_penjemputan']);
+        ]))->assertSessionHasErrors(['lokasi_penjemputan']);
 
         $this->assertDatabaseCount('food_posts', 0);
     }
@@ -203,17 +175,18 @@ class FoodPostTest extends TestCase
         $this->assertDatabaseCount('food_posts', 1);
     }
 
-    public function test_food_post_creation_requires_a_photo_and_a_future_consumption_deadline(): void
+    public function test_food_post_creation_requires_a_photo_category_and_a_future_consumption_deadline(): void
     {
         Storage::fake('public');
 
         [$donor] = $this->donorProfile();
 
         $response = $this->actingAs($donor->user)->post(route('donor.food-posts.store'), $this->validPayload([
+            'category_id' => null,
             'batas_konsumsi' => now()->subDay()->format('Y-m-d H:i:s'),
         ]));
 
-        $response->assertSessionHasErrors(['foto', 'batas_konsumsi']);
+        $response->assertSessionHasErrors(['foto', 'category_id', 'batas_konsumsi']);
         $this->assertDatabaseCount('food_posts', 0);
     }
 
@@ -359,6 +332,8 @@ class FoodPostTest extends TestCase
      */
     private function validPayload(array $overrides = []): array
     {
+        $category = $this->category();
+
         return array_merge([
             'judul' => 'Nasi Box',
             'deskripsi' => 'Nasi box siap santap',
@@ -367,8 +342,13 @@ class FoodPostTest extends TestCase
             'lat' => -6.2,
             'lng' => 106.8,
             'batas_konsumsi' => now()->addDay()->format('Y-m-d H:i:s'),
-            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
+            'category_id' => $category->id,
         ], $overrides);
+    }
+
+    private function category(string $name = 'Karbohidrat'): FoodCategory
+    {
+        return FoodCategory::query()->firstOrCreate(['nama_kategori' => $name]);
     }
 
     /**
@@ -382,13 +362,13 @@ class FoodPostTest extends TestCase
             'foto' => 'food-posts/test.jpg',
             'jumlah_porsi' => 10,
             'sisa_porsi' => 10,
-            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
             'alamat' => 'Jl. Merdeka 1',
             'lat' => -6.2,
             'lng' => 106.8,
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donor->id,
+            'category_id' => $this->category()->id,
         ], $overrides));
     }
 }

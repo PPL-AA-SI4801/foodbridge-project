@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Recipient;
 
-use App\Enums\FoodSource;
 use App\Http\Controllers\Controller;
 use App\Models\Claim;
+use App\Models\FoodCategory;
 use App\Models\FoodPost;
 use App\Models\RecipientProfile;
 use App\Services\RecipientClaimService;
@@ -22,16 +22,14 @@ class FoodCatalogController extends Controller
     {
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
-            'sumber_makanan' => ['nullable', 'string', 'max:100'],
-            'jenis_usaha' => ['nullable', 'string', 'max:100'],
+            'category_id' => ['nullable', 'integer', 'exists:food_categories,id'],
             'radius_km' => ['nullable', 'integer', 'in:5,10,25,50,100'],
         ]);
 
         $recipient = $this->recipientProfile($request);
         $recipientLocation = Geo::coordinate($recipient->lat, $recipient->lng);
         $search = trim($validated['q'] ?? '');
-        $requestedSource = trim($validated['sumber_makanan'] ?? $validated['jenis_usaha'] ?? '');
-        $selectedDonorType = FoodSource::tryFrom($requestedSource)?->value;
+        $selectedCategoryId = isset($validated['category_id']) ? (int) $validated['category_id'] : null;
         $requestedRadiusKm = isset($validated['radius_km'])
             ? (int) $validated['radius_km']
             : null;
@@ -40,10 +38,10 @@ class FoodCatalogController extends Controller
 
         $foodPosts = FoodPost::query()
             ->availableForCatalog()
-            ->with('donor')
+            ->with(['donor', 'category'])
             ->when(
-                $selectedDonorType !== null,
-                fn ($query) => $query->where('sumber_makanan', $selectedDonorType),
+                $selectedCategoryId !== null,
+                fn ($query) => $query->where('category_id', $selectedCategoryId),
             )
             ->when($search !== '', function ($query) use ($search): void {
                 $term = '%'.$search.'%';
@@ -52,7 +50,6 @@ class FoodCatalogController extends Controller
                     $query->where('judul', 'like', $term)
                         ->orWhere('deskripsi', 'like', $term)
                         ->orWhere('alamat', 'like', $term)
-                        ->orWhere('sumber_makanan', 'like', $term)
                         ->orWhereHas('donor', fn ($donorQuery) => $donorQuery->where('nama_usaha', 'like', $term));
                 });
             })
@@ -105,7 +102,7 @@ class FoodCatalogController extends Controller
                 return [
                     'id' => $foodPost->id,
                     'judul' => $foodPost->judul,
-                    'sumber' => $foodPost->sumber_makanan,
+                    'category' => $foodPost->category?->nama_kategori,
                     'lokasi' => $foodPost->lokasi_penjemputan,
                     'alamat' => $foodPost->alamat,
                     'catatan' => $foodPost->catatan_kurir,
@@ -135,20 +132,17 @@ class FoodCatalogController extends Controller
             ],
         );
 
-        $donorTypes = collect(FoodSource::cases())
-            ->map(fn (FoodSource $source): string => $source->value)
-            ->all();
-
         $dailyClaimedPortions = (int) Claim::query()
             ->where('recipient_id', $recipient->id)
             ->whereDate('tanggal_klaim', today())
             ->sum('jumlah_porsi');
         $quota = $claimService->quotaSummary($recipient->id);
+        $categories = FoodCategory::query()->orderBy('nama_kategori')->get();
 
         return view('recipient.catalog.index', compact(
             'availableCount',
+            'categories',
             'dailyClaimedPortions',
-            'donorTypes',
             'effectiveRadiusKm',
             'foodPosts',
             'mapPosts',
@@ -156,7 +150,7 @@ class FoodCatalogController extends Controller
             'recipient',
             'recipientLocation',
             'search',
-            'selectedDonorType',
+            'selectedCategoryId',
             'selectedRadiusKm',
         ));
     }

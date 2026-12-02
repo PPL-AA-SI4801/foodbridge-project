@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Donor\FoodPostRequest;
 use App\Models\Claim;
 use App\Models\DonorProfile;
+use App\Models\FoodCategory;
 use App\Models\FoodPost;
 use App\Models\FoodRequest;
 use App\Models\InAppNotification;
@@ -31,6 +32,7 @@ class FoodPostController extends Controller
         $donor = $this->donorProfile($request);
 
         $foodPosts = FoodPost::query()
+            ->with('category')
             ->where('donor_id', $donor->id)
             ->orderByDesc('id')
             ->paginate(10)
@@ -46,15 +48,19 @@ class FoodPostController extends Controller
     {
         $donor = $this->donorProfile($request);
 
+        $categories = FoodCategory::query()
+            ->orderBy('nama_kategori')
+            ->get();
+
         $prefillRequest = null;
         if ($request->filled('request_id')) {
             $prefillRequest = FoodRequest::query()
-                ->with('recipient')
+                ->with(['recipient', 'category'])
                 ->openBoard()
                 ->find($request->integer('request_id'));
         }
 
-        return view('donor.food-posts.create', compact('donor', 'prefillRequest'));
+        return view('donor.food-posts.create', compact('categories', 'donor', 'prefillRequest'));
     }
 
     /**
@@ -77,7 +83,6 @@ class FoodPostController extends Controller
             DB::transaction(function () use ($donor, $validated, $foto, $request, &$fulfilledRequest): void {
                 $foodPost = FoodPost::create([
                     'judul' => $validated['judul'],
-                    'sumber_makanan' => $validated['sumber_makanan'],
                     'deskripsi' => $validated['deskripsi'],
                     'foto' => $foto,
                     'jumlah_porsi' => $validated['jumlah_porsi'],
@@ -90,6 +95,7 @@ class FoodPostController extends Controller
                     'batas_konsumsi' => $validated['batas_konsumsi'],
                     'status' => FoodPostStatus::Tersedia,
                     'donor_id' => $donor->id,
+                    'category_id' => $validated['category_id'],
                 ]);
 
                 if ($request->filled('fulfil_request_id')) {
@@ -173,7 +179,11 @@ class FoodPostController extends Controller
 
         $donor = $this->donorProfile($request);
 
-        return view('donor.food-posts.edit', compact('foodPost', 'donor'));
+        $categories = FoodCategory::query()
+            ->orderBy('nama_kategori')
+            ->get();
+
+        return view('donor.food-posts.edit', compact('foodPost', 'categories', 'donor'));
     }
 
     /**
@@ -200,7 +210,6 @@ class FoodPostController extends Controller
         try {
             $foodPost->update([
                 'judul' => $validated['judul'],
-                'sumber_makanan' => $validated['sumber_makanan'],
                 'deskripsi' => $validated['deskripsi'],
                 'foto' => $newFoto ?? $oldFoto,
                 'jumlah_porsi' => $validated['jumlah_porsi'],
@@ -211,6 +220,7 @@ class FoodPostController extends Controller
                 'lat' => $validated['lat'],
                 'lng' => $validated['lng'],
                 'batas_konsumsi' => $validated['batas_konsumsi'],
+                'category_id' => $validated['category_id'],
             ]);
         } catch (Throwable $exception) {
             if ($newFoto !== null) {

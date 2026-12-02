@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Enums\FoodPostStatus;
-use App\Enums\FoodSource;
 use App\Enums\Role;
 use App\Models\Claim;
 use App\Models\DonorProfile;
@@ -87,7 +86,6 @@ class CleanupDuskTestPostsTest extends TestCase
             'foto' => 'food-posts/test.jpg',
             'jumlah_porsi' => 10,
             'sisa_porsi' => 10,
-            'sumber_makanan' => FoodSource::SisaKulinerKomersial->value,
             'alamat' => 'Jl. Merdeka 1',
             'lat' => -6.2,
             'lng' => 106.8,
