@@ -732,14 +732,14 @@
 
                 eyebrow.textContent = post.category || 'Makanan tersedia';
                 title.textContent = post.judul;
-                meta.textContent = (post.donor || 'Donatur FoodBridge') + ' � ' + (post.lokasi || post.alamat);
+                meta.textContent = (post.donor || 'Donatur FoodBridge') + ' · ' + (post.lokasi || post.alamat);
 
                 const detail = document.createElement('p');
                 detail.className = 'fb-map-popup__meta';
                 detail.textContent = [
                     post.batas_konsumsi ? 'Batas: ' + post.batas_konsumsi : null,
                     post.catatan ? 'Catatan: ' + post.catatan : null,
-                ].filter(Boolean).join(' � ');
+                ].filter(Boolean).join(' · ');
 
                 appendStat(stats, post.porsi + ' porsi', false);
                 appendStat(stats, 'Sisa ' + post.time_left, Boolean(post.is_urgent));
