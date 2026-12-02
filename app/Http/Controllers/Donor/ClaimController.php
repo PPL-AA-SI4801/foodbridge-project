@@ -3,14 +3,20 @@
 namespace App\Http\Controllers\Donor;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Donor\CompleteClaimRequest;
+use App\Http\Requests\Donor\CompleteCourierHandoverRequest;
 use App\Models\Claim;
+use App\Services\ClaimHandoverService;
 use App\Services\ClaimWorkflowService;
 use App\Support\ClaimStatus;
 use Illuminate\Http\Request;
 
 class ClaimController extends Controller
 {
-    public function __construct(private readonly ClaimWorkflowService $claimWorkflow) {}
+    public function __construct(
+        private readonly ClaimWorkflowService $claimWorkflow,
+        private readonly ClaimHandoverService $handover,
+    ) {}
 
     /**
      * Menampilkan daftar klaim masuk pada postingan makanan milik donor yang sedang login.
@@ -28,7 +34,7 @@ class ClaimController extends Controller
         $focusedClaimId = $request->integer('claim') ?: null;
         $focusedClaim = $focusedClaimId !== null
             ? Claim::query()
-                ->with(['post.category', 'recipient'])
+                ->with(['post.category', 'recipient.user', 'courierDetail'])
                 ->whereHas('post', $ownedByDonor)
                 ->find($focusedClaimId)
             : null;
@@ -40,7 +46,7 @@ class ClaimController extends Controller
         // Model Claim tidak punya created_at (WithoutTimestamps), jadi latest() akan error.
         // Relasi ke makanan bernama post(), bukan foodPost().
         $claims = Claim::query()
-            ->with(['post.category', 'recipient'])
+            ->with(['post.category', 'recipient.user', 'courierDetail'])
             ->whereHas('post', $ownedByDonor)
             ->when($focusedClaim !== null, fn ($query) => $query->whereKey($focusedClaim->id))
             ->when($activeFilter, fn ($query) => $query->whereIn('status', ClaimStatus::GROUPS[$activeFilter]))
@@ -96,6 +102,34 @@ class ClaimController extends Controller
         }
 
         return redirect()->back()->with('success', 'Klaim berhasil ditolak.');
+    }
+
+    /**
+     * Selesaikan serah terima mandiri PBI-12: validasi kode lalu tandai completed.
+     */
+    public function complete(CompleteClaimRequest $request, Claim $claim)
+    {
+        try {
+            $this->handover->complete($claim, $request->validated()['kode_verifikasi'], $request->user());
+        } catch (\DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'Makanan sudah diserahkan. Klaim selesai.');
+    }
+
+    /**
+     * Selesaikan serah terima kurir PBI-23: validasi foto lalu tandai completed.
+     */
+    public function completeCourier(CompleteCourierHandoverRequest $request, Claim $claim)
+    {
+        try {
+            $this->handover->completeCourier($claim, $request->file('foto_serah_terima'), $request->user());
+        } catch (\DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'Makanan sudah diserahkan. Klaim selesai.');
     }
 
     /**

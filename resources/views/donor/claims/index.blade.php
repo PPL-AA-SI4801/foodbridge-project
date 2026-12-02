@@ -319,20 +319,100 @@
                                         </form>
                                     </div>
                                 @elseif ($statusKey === 'disetujui')
-                                    <p class="text-xs leading-5 text-muted-foreground lg:text-right">
-                                        Disetujui{{ $claim->approved_at ? ' pada '.$claim->approved_at->format('d/m/Y H:i') : '' }}.
-                                        <span class="block">Menunggu pengambilan.</span>
-                                    </p>
+                                    <div class="flex flex-col gap-2 lg:items-end">
+                                        <p class="text-xs leading-5 text-muted-foreground lg:text-right">
+                                            Disetujui{{ $claim->approved_at ? ' pada '.$claim->approved_at->format('d/m/Y H:i') : '' }}.
+                                            <span class="block">
+                                                @if (in_array($claim->metode_pengambilan, ['kurir_online', 'kurir'], true))
+                                                    Kurir Online: {{ $claim->courierDetail?->nama_pengemudi ?? 'Pengemudi terdaftar' }}
+                                                @elseif (in_array($claim->metode_pengambilan, ['ambil_sendiri'], true))
+                                                    Pengambilan: Ambil Sendiri
+                                                @else
+                                                    Menunggu metode pengambilan.
+                                                @endif
+                                            </span>
+                                        </p>
+                                        <button
+                                            type="button"
+                                            x-data
+                                            x-on:click="$dispatch('open-modal', 'donor-claim-detail-{{ $claim->id }}')"
+                                            dusk="donor-claim-detail-{{ $claim->id }}"
+                                            class="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground transition hover:bg-accent focus:outline-none focus:ring-2 focus:ring-primary/30"
+                                        >
+                                            <x-icon name="eye" class="h-3.5 w-3.5" />
+                                            Detail
+                                        </button>
+                                    </div>
                                 @elseif ($statusKey === 'selesai')
-                                    <p class="text-xs leading-5 text-muted-foreground lg:text-right">
-                                        Diserahkan{{ $claim->completed_at ? ' pada '.$claim->completed_at->format('d/m/Y H:i') : '' }}.
-                                    </p>
+                                    <div class="flex flex-col gap-2 lg:items-end">
+                                        <p class="text-xs leading-5 text-muted-foreground lg:text-right">
+                                            Diserahkan{{ $claim->completed_at ? ' pada '.$claim->completed_at->format('d/m/Y H:i') : '' }}.
+                                            @if ($claim->metode_pengambilan)
+                                                <span class="block">
+                                                    @if (in_array($claim->metode_pengambilan, ['kurir_online', 'kurir'], true))
+                                                        Kurir Online: {{ $claim->courierDetail?->nama_pengemudi ?? 'Pengemudi terdaftar' }}
+                                                    @elseif (in_array($claim->metode_pengambilan, ['ambil_sendiri'], true))
+                                                        Pengambilan: Ambil Sendiri
+                                                    @endif
+                                                </span>
+                                            @endif
+                                        </p>
+                                        <button
+                                            type="button"
+                                            x-data
+                                            x-on:click="$dispatch('open-modal', 'donor-claim-detail-{{ $claim->id }}')"
+                                            dusk="donor-claim-detail-{{ $claim->id }}"
+                                            class="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground transition hover:bg-accent focus:outline-none focus:ring-2 focus:ring-primary/30"
+                                        >
+                                            <x-icon name="eye" class="h-3.5 w-3.5" />
+                                            Detail
+                                        </button>
+                                    </div>
                                 @elseif ($statusKey === 'ditolak')
-                                    <p class="text-xs leading-5 text-muted-foreground lg:text-right">Klaim ditolak.</p>
+                                    <div class="flex flex-col gap-2 lg:items-end">
+                                        <p class="text-xs leading-5 text-muted-foreground lg:text-right">Klaim ditolak.</p>
+                                        <button
+                                            type="button"
+                                            x-data
+                                            x-on:click="$dispatch('open-modal', 'donor-claim-detail-{{ $claim->id }}')"
+                                            dusk="donor-claim-detail-{{ $claim->id }}"
+                                            class="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground transition hover:bg-accent focus:outline-none focus:ring-2 focus:ring-primary/30"
+                                        >
+                                            <x-icon name="eye" class="h-3.5 w-3.5" />
+                                            Detail
+                                        </button>
+                                    </div>
                                 @else
                                     <p class="text-xs text-muted-foreground lg:text-right">-</p>
                                 @endif
                             </div>
+
+                            {{-- Modal Detail Klaim Donor (PBI-11: TC-11-03) --}}
+                            <x-modal name="donor-claim-detail-{{ $claim->id }}" maxWidth="lg">
+                                <div class="p-6 bg-card" dusk="donor-claim-detail-modal-{{ $claim->id }}">
+                                    @include('donor.claims.partials.detail-header', ['claim' => $claim, 'post' => $post, 'recipient' => $recipient, 'statusKey' => $statusKey])
+
+                                    @include('donor.claims.partials.detail-summary', ['claim' => $claim, 'statusKey' => $statusKey])
+
+                                    @if ($claim->courierDetail && in_array($claim->metode_pengambilan, ['kurir_online', 'kurir']))
+                                        @include('donor.claims.partials.courier-section', ['claim' => $claim, 'statusKey' => $statusKey])
+                                    @elseif (in_array($claim->metode_pengambilan, ['ambil_sendiri']))
+                                        @include('donor.claims.partials.self-pickup-section', ['claim' => $claim, 'statusKey' => $statusKey])
+                                    @endif
+
+                                    <div class="mt-6 flex justify-end">
+                                        <x-button
+                                            type="button"
+                                            size="sm"
+                                            class="btn-secondary"
+                                            x-data
+                                            x-on:click="$dispatch('close-modal', 'donor-claim-detail-{{ $claim->id }}')"
+                                        >
+                                            {{ __('Tutup') }}
+                                        </x-button>
+                                    </div>
+                                </div>
+                            </x-modal>
                         </li>
                     @endforeach
                 </ul>

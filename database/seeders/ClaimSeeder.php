@@ -45,21 +45,25 @@ class ClaimSeeder extends Seeder
                 'completed_at' => null,
             ]);
 
-            $this->upsertClaim($posts->get('Tempe Goreng Tersedia'), $demoRecipient, [
+            $tempeClaim = $this->upsertClaim($posts->get('Tempe Goreng Tersedia'), $demoRecipient, [
                 'jumlah_porsi' => 1,
                 'status' => 'approved',
-                'metode_pengambilan' => 'ambil_sendiri',
-                'kode_verifikasi' => 'APRV01',
+                'metode_pengambilan' => null,
+                'kode_verifikasi' => null,
                 'tanggal_klaim' => $today,
                 'approved_at' => now(),
                 'completed_at' => null,
             ]);
 
+            if ($tempeClaim) {
+                CourierDetail::where('claim_id', $tempeClaim->id)->delete();
+            }
+
             $this->upsertClaim($posts->get('Roti Gandum Tersedia'), $demoRecipient, [
                 'jumlah_porsi' => 1,
                 'status' => 'completed',
                 'metode_pengambilan' => 'ambil_sendiri',
-                'kode_verifikasi' => 'CMPL01',
+                'kode_verifikasi' => '482901',
                 'tanggal_klaim' => $today,
                 'approved_at' => now()->subDay(),
                 'completed_at' => now(),
@@ -162,6 +166,7 @@ class ClaimSeeder extends Seeder
         ];
 
         $demoCourierClaim = null;
+        $demoCourierClaim2 = null;
 
         foreach ($historyClaims as $history) {
             $post = $posts->get($history['judul']);
@@ -183,18 +188,36 @@ class ClaimSeeder extends Seeder
             if ($history['judul'] === 'Nasi Kotak Riwayat 02') {
                 $demoCourierClaim = $claim;
             }
+
+            if ($history['judul'] === 'Nasi Kotak Riwayat 08') {
+                $demoCourierClaim2 = $claim;
+            }
         }
 
         if ($demoCourierClaim) {
             CourierDetail::updateOrCreate(
                 ['claim_id' => $demoCourierClaim->id],
                 [
-                    'platform' => 'GrabExpress',
+                    'platform' => 'Grab',
                     'nama_pengemudi' => 'Rizky Pratama',
                     'no_kendaraan' => 'B 9087 XY',
                     'kode_verifikasi_kurir' => 'GRAB88',
                     'foto_bukti' => 'seed/placeholder.webp',
                     'created_at' => now()->subDays(9),
+                ]
+            );
+        }
+
+        if ($demoCourierClaim2) {
+            CourierDetail::updateOrCreate(
+                ['claim_id' => $demoCourierClaim2->id],
+                [
+                    'platform' => 'Gojek',
+                    'nama_pengemudi' => 'Budi Santoso',
+                    'no_kendaraan' => 'D 1234 ABC',
+                    'kode_verifikasi_kurir' => 'GJ-48213',
+                    'foto_bukti' => 'seed/placeholder.webp',
+                    'created_at' => now()->subDays(3),
                 ]
             );
         }
@@ -244,6 +267,8 @@ class ClaimSeeder extends Seeder
                 'jumlah_porsi' => 2,
                 'status' => 'approved',
                 'metode_pengambilan' => 'ambil_sendiri',
+                // Disengaja null: menguji fallback ensureCode() PBI-12.
+                'kode_verifikasi' => null,
                 'tanggal_klaim' => $today,
             ],
             [
@@ -252,6 +277,7 @@ class ClaimSeeder extends Seeder
                 'jumlah_porsi' => 1,
                 'status' => 'completed',
                 'metode_pengambilan' => 'ambil_sendiri',
+                'kode_verifikasi' => '482903',
                 'tanggal_klaim' => $today->copy()->subDays(3),
             ],
             [
@@ -292,6 +318,7 @@ class ClaimSeeder extends Seeder
                 'jumlah_porsi' => 1,
                 'status' => 'completed',
                 'metode_pengambilan' => 'ambil_sendiri',
+                'kode_verifikasi' => '482904',
                 'tanggal_klaim' => $today->copy()->subDays(6),
             ],
         ];
@@ -305,7 +332,7 @@ class ClaimSeeder extends Seeder
                 'jumlah_porsi' => $extraClaim['jumlah_porsi'],
                 'status' => $extraClaim['status'],
                 'metode_pengambilan' => $extraClaim['metode_pengambilan'],
-                'kode_verifikasi' => null,
+                'kode_verifikasi' => $extraClaim['kode_verifikasi'] ?? null,
                 'tanggal_klaim' => $extraClaim['tanggal_klaim'],
                 'approved_at' => in_array($extraClaim['status'], ['approved', 'completed'], true) ? now() : null,
                 'completed_at' => $extraClaim['status'] === 'completed' ? now() : null,
@@ -319,7 +346,7 @@ class ClaimSeeder extends Seeder
                 'jumlah_porsi' => 1,
                 'status' => 'approved',
                 'metode_pengambilan' => 'kurir_online',
-                'kode_verifikasi' => 'ONLINE1',
+                'kode_verifikasi' => null,
                 'tanggal_klaim' => $today,
                 'approved_at' => now(),
                 'completed_at' => null,
@@ -333,7 +360,7 @@ class ClaimSeeder extends Seeder
                 'jumlah_porsi' => 2,
                 'status' => 'completed',
                 'metode_pengambilan' => 'ambil_sendiri',
-                'kode_verifikasi' => 'REVW01',
+                'kode_verifikasi' => '482902',
                 'tanggal_klaim' => $today->copy()->subDays(2),
                 'approved_at' => now()->subDays(2),
                 'completed_at' => now()->subDay(),
@@ -345,12 +372,30 @@ class ClaimSeeder extends Seeder
             CourierDetail::updateOrCreate(
                 ['claim_id' => $onlineClaim->id],
                 [
-                    'platform' => 'GoSend',
+                    'platform' => 'Gojek',
                     'nama_pengemudi' => 'Kurir Demo',
                     'no_kendaraan' => 'B 1234 CD',
                     'kode_verifikasi_kurir' => 'KURIR01',
                     'foto_bukti' => 'seed/placeholder.webp',
                     'created_at' => now(),
+                ]
+            );
+        }
+
+        $rotiClaim = Claim::where('metode_pengambilan', 'kurir_online')
+            ->whereHas('post', fn ($q) => $q->where('judul', 'Roti Gandum Tersedia'))
+            ->first();
+
+        if ($rotiClaim) {
+            CourierDetail::updateOrCreate(
+                ['claim_id' => $rotiClaim->id],
+                [
+                    'platform' => 'Gojek',
+                    'nama_pengemudi' => 'Pamungkas',
+                    'no_kendaraan' => 'D 8753 VI',
+                    'kode_verifikasi_kurir' => 'GH-732751',
+                    'foto_bukti' => 'seed/placeholder.webp',
+                    'created_at' => now()->subDay(),
                 ]
             );
         }

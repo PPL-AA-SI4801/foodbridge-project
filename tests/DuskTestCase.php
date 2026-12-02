@@ -42,28 +42,13 @@ abstract class DuskTestCase extends BaseTestCase
         }
     }
 
-    protected function newBrowser($driver)
-    {
-        return new SlowBrowser($driver);
-    }
-
-    /**
-     * Determine if headless mode is disabled.
-     */
-    protected function hasHeadlessDisabled(): bool
-    {
-        return parent::hasHeadlessDisabled()
-            || filter_var(env('DUSK_HEADLESS_DISABLED', false), FILTER_VALIDATE_BOOLEAN)
-            || filter_var(env('DUSK_HEADLESS_DISABLE', false), FILTER_VALIDATE_BOOLEAN);
-    }
-
     /**
      * Create the RemoteWebDriver instance.
      */
     protected function driver(): RemoteWebDriver
     {
         $options = (new ChromeOptions)->addArguments(collect([
-            '--window-size=1365,900',
+            $this->shouldStartMaximized() ? '--start-maximized' : '--window-size=1920,1080',
             '--disable-search-engine-choice-screen',
             '--disable-smooth-scrolling',
             '--no-sandbox',
@@ -86,13 +71,5 @@ abstract class DuskTestCase extends BaseTestCase
                 ChromeOptions::CAPABILITY, $options
             )
         );
-    }
-
-    /**
-     * Keep the browser window at the configured presentation size.
-     */
-    protected function shouldStartMaximized(): bool
-    {
-        return false;
     }
 }
