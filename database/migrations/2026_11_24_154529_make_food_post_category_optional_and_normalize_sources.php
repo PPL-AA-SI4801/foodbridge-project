@@ -20,35 +20,6 @@ return new class extends Migration
                 $table->unsignedBigInteger('category_id')->nullable()->change();
             });
         }
-
-        FoodPost::query()
-            ->whereNull('sumber_makanan')
-            ->orWhere('sumber_makanan', '')
-            ->update(['sumber_makanan' => 'Sisa Kuliner Komersial']);
-
-        $canonicalSources = ['Sisa Kuliner Komersial', 'Sisa Program MBG'];
-
-        $normalizeLegacySource = static function (?string $value): string {
-            $normalized = mb_strtolower(trim((string) $value));
-
-            if (str_contains($normalized, 'mbg')
-                || str_contains($normalized, 'makanan bergizi gratis')
-                || str_contains($normalized, 'program bergizi')) {
-                return 'Sisa Program MBG';
-            }
-
-            return 'Sisa Kuliner Komersial';
-        };
-
-        FoodPost::query()
-            ->whereNotIn('sumber_makanan', $canonicalSources)
-            ->chunkById(100, function ($foodPosts) use ($normalizeLegacySource): void {
-                foreach ($foodPosts as $foodPost) {
-                    $foodPost->update([
-                        'sumber_makanan' => $normalizeLegacySource($foodPost->sumber_makanan),
-                    ]);
-                }
-            });
     }
 
     /**

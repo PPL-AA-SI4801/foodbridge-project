@@ -13,13 +13,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('food_posts', function (Blueprint $table): void {
-            $table->string('sumber_makanan')->nullable()->after('judul');
             $table->string('lokasi_penjemputan')->nullable()->after('alamat');
         });
 
         FoodPost::query()
-            ->whereNull('sumber_makanan')
-            ->orWhereNull('lokasi_penjemputan')
+            ->whereNull('lokasi_penjemputan')
             ->chunkById(100, function ($foodPosts): void {
                 foreach ($foodPosts as $foodPost) {
                     $donor = $foodPost->donor;
@@ -28,7 +26,6 @@ return new class extends Migration
                         continue;
                     }
 
-                    $foodPost->sumber_makanan ??= $donor->jenis_usaha ?: $donor->nama_usaha;
                     $foodPost->lokasi_penjemputan ??= $donor->nama_usaha;
                     $foodPost->save();
                 }
@@ -41,7 +38,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('food_posts', function (Blueprint $table): void {
-            $table->dropColumn(['sumber_makanan', 'lokasi_penjemputan']);
+            $table->dropColumn('lokasi_penjemputan');
         });
     }
 };
