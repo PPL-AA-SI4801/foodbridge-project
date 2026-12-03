@@ -645,7 +645,7 @@
                                             @endif
 
                                             {{-- Pilihan Metode (Radio / Card) --}}
-                                            <div class="grid gap-3 sm:grid-cols-2">
+                                            <div class="grid gap-3 sm:grid-cols-2 mb-3">
                                                 <label
                                                     class="relative flex cursor-pointer flex-col rounded-xl border p-3.5 transition"
                                                     :class="method === 'ambil_sendiri' ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'border-border bg-card hover:border-primary/30'"
@@ -694,12 +694,12 @@
                                                 class="space-y-4 rounded-xl border border-border bg-card p-4 transition-all"
                                                 dusk="courier-fields-{{ $claim->id }}"
                                             >
-                                                <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                                <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                                                     Data Pengemudi Kurir
                                                 </p>
 
                                                 {{-- Platform --}}
-                                                <div class="mb-1">
+                                                <div class="mb-2">
                                                     <label for="platform-{{ $claim->id }}" class="block text-xs font-medium text-foreground">
                                                         Platform Kurir <span class="text-secondary">*</span>
                                                     </label>
@@ -718,7 +718,7 @@
                                                 </div>
 
                                                 {{-- Nama & Nomor Kendaraan --}}
-                                                <div class="mb-1 grid gap-4 sm:grid-cols-2">
+                                                <div class="mb-2 grid gap-4 sm:grid-cols-2">
                                                     <div>
                                                         <label for="nama_pengemudi-{{ $claim->id }}" class="block text-xs font-medium text-foreground">
                                                             Nama Pengemudi <span class="text-secondary">*</span>
@@ -757,7 +757,7 @@
                                                 </div>
 
                                                 {{-- Kode Verifikasi Kurir --}}
-                                                <div class="mb-1">
+                                                <div class="mb-2">
                                                     <label for="kode_verifikasi_kurir-{{ $claim->id }}" class="block text-xs font-medium text-foreground">
                                                         Kode Verifikasi Aplikasi Kurir <span class="text-secondary">*</span>
                                                     </label>
@@ -777,7 +777,7 @@
                                                 </div>
 
                                                 {{-- Tangkapan Layar Pesanan --}}
-                                                <div class="mb-1">
+                                                <div class="mb-2">
                                                     <label for="foto_bukti-{{ $claim->id }}" class="block text-xs font-medium text-foreground">
                                                         Tangkapan Layar Pesanan <span class="text-secondary">*</span>
                                                     </label>
