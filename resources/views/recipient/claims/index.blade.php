@@ -27,6 +27,14 @@
     $summaryTotal = array_sum($statusCounts);
     $filterActive = ($filters['q'] ?? '') !== '' || ($filters['status'] ?? null) !== null;
 
+    $humanDateTime = function ($dt): ?string {
+        if (! $dt) {
+            return null;
+        }
+
+        return $dt->copy()->locale('id')->translatedFormat('d F Y').', pukul '.$dt->format('H:i');
+    };
+
     $columns = 'lg:grid-cols-[minmax(0,0.35fr)_minmax(0,2.1fr)_minmax(0,0.6fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_minmax(0,0.8fr)]';
 @endphp
 
@@ -461,13 +469,13 @@
                                     @if ($claim->approved_at)
                                         <div>
                                             <dt class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Waktu disetujui</dt>
-                                            <dd class="mt-1 text-sm font-medium text-foreground">{{ $claim->approved_at->format('d/m/Y H:i') }}</dd>
+                                            <dd class="mt-1 text-sm font-medium text-foreground">{{ $humanDateTime($claim->approved_at) }}</dd>
                                         </div>
                                     @endif
                                     @if ($claim->completed_at)
                                         <div>
                                             <dt class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Waktu selesai</dt>
-                                            <dd class="mt-1 text-sm font-medium text-foreground">{{ $claim->completed_at->format('d/m/Y H:i') }}</dd>
+                                            <dd class="mt-1 text-sm font-medium text-foreground">{{ $humanDateTime($claim->completed_at) }}</dd>
                                         </div>
                                     @endif
                                 </dl>
@@ -510,26 +518,15 @@
                                 @endphp
 
                                 @if ($pickupAddress)
-                                    <div class="mt-4 rounded-xl border border-primary/25 bg-accent/40 p-4" dusk="pickup-location-card-{{ $claim->id }}">
+                                    <div class="mt-4 rounded-xl border border-border bg-card p-4" dusk="pickup-location-card-{{ $claim->id }}">
                                         <div class="flex items-start gap-3">
                                             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                                                 <x-icon name="map-pin" class="h-4 w-4" />
                                             </span>
                                             <div class="min-w-0 flex-1">
-                                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                                    <p class="text-xs font-semibold uppercase tracking-wider text-primary">
-                                                        Lokasi / Alamat Pengambilan
-                                                    </p>
-                                                    <a
-                                                        href="https://www.google.com/maps/search/?api=1&query={{ urlencode($pickupAddress) }}"
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        class="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
-                                                    >
-                                                        <span>Buka di Google Maps</span>
-                                                        <x-icon name="navigation" class="h-3 w-3" />
-                                                    </a>
-                                                </div>
+                                                <p class="text-xs font-semibold uppercase tracking-wider text-primary">
+                                                    Lokasi / Alamat Pengambilan
+                                                </p>
                                                 <p class="mt-1 text-sm font-semibold text-foreground">
                                                     {{ $post?->donor?->nama_usaha ?? 'Titik Penjemputan Donor' }}
                                                 </p>
@@ -601,7 +598,7 @@
                                             @endif
                                         </div>
                                     @elseif (in_array($claim->metode_pengambilan, ['ambil_sendiri'], true))
-                                        <div class="mt-4 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-xs text-foreground">
+                                        <div class="mt-4 rounded-xl border border-border bg-background px-4 py-3 text-xs text-foreground">
                                             <p class="flex items-center gap-2 font-medium text-primary">
                                                 <x-icon name="check" class="h-4 w-4" />
                                                 <span>Metode: Ambil Sendiri</span>
@@ -612,7 +609,7 @@
                                         </div>
                                     @endif
                                 @elseif ($statusKey === 'disetujui')
-                                    <div class="mt-5 rounded-2xl border border-primary/30 bg-primary/[0.03] p-4 sm:p-5" dusk="pickup-method-section-{{ $claim->id }}">
+                                    <div class="mt-5 rounded-2xl border border-border bg-card p-4 sm:p-5" dusk="pickup-method-section-{{ $claim->id }}">
                                         <div class="flex items-center gap-2.5">
                                             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                                                 <x-icon name="truck" class="h-4 w-4" />
@@ -702,7 +699,7 @@
                                                 </p>
 
                                                 @if ($pickupAddress)
-                                                    <div class="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-foreground">
+                                                    <div class="rounded-lg border border-border bg-background p-3 text-xs text-foreground">
                                                         <p class="font-medium text-primary flex items-center gap-1.5">
                                                             <x-icon name="info" class="h-3.5 w-3.5" />
                                                             <span>Petunjuk Penjemputan Kurir</span>
