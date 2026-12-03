@@ -699,7 +699,7 @@
                                                 </p>
 
                                                 {{-- Platform --}}
-                                                <div>
+                                                <div class="mb-1">
                                                     <label for="platform-{{ $claim->id }}" class="block text-xs font-medium text-foreground">
                                                         Platform Kurir <span class="text-secondary">*</span>
                                                     </label>
@@ -718,7 +718,7 @@
                                                 </div>
 
                                                 {{-- Nama & Nomor Kendaraan --}}
-                                                <div class="grid gap-4 sm:grid-cols-2">
+                                                <div class="mb-1 grid gap-4 sm:grid-cols-2">
                                                     <div>
                                                         <label for="nama_pengemudi-{{ $claim->id }}" class="block text-xs font-medium text-foreground">
                                                             Nama Pengemudi <span class="text-secondary">*</span>
@@ -757,7 +757,7 @@
                                                 </div>
 
                                                 {{-- Kode Verifikasi Kurir --}}
-                                                <div>
+                                                <div class="mb-1">
                                                     <label for="kode_verifikasi_kurir-{{ $claim->id }}" class="block text-xs font-medium text-foreground">
                                                         Kode Verifikasi Aplikasi Kurir <span class="text-secondary">*</span>
                                                     </label>
@@ -777,7 +777,7 @@
                                                 </div>
 
                                                 {{-- Tangkapan Layar Pesanan --}}
-                                                <div>
+                                                <div class="mb-1">
                                                     <label for="foto_bukti-{{ $claim->id }}" class="block text-xs font-medium text-foreground">
                                                         Tangkapan Layar Pesanan <span class="text-secondary">*</span>
                                                     </label>
@@ -787,7 +787,7 @@
                                                         id="foto_bukti-{{ $claim->id }}"
                                                         accept="image/png,image/jpeg,image/jpg,image/webp"
                                                         dusk="courier-foto-{{ $claim->id }}"
-                                                        class="mt-1 block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-accent file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary hover:file:bg-accent/80 @if($hasModalError && $errors->has('foto_bukti')) rounded-md border border-[#EF4444] p-1 @endif"
+                                                        class="mt-1 block w-full cursor-pointer rounded-lg border border-dashed @if($hasModalError && $errors->has('foto_bukti')) border-[#EF4444] bg-[#FEE2E2]/40 @else border-input bg-background @endif px-3 py-2 text-xs text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-foreground hover:file:bg-primary/90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                                                     >
                                                     <p class="mt-0.5 text-[11px] text-muted-foreground">Format JPG, JPEG, PNG, atau WEBP, ukuran maksimal 2 MB.</p>
                                                     @if ($hasModalError && $errors->has('foto_bukti'))
