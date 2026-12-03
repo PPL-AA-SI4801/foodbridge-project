@@ -691,27 +691,12 @@
                                             <div
                                                 x-show="method === 'kurir_online'"
                                                 x-cloak
-                                                class="space-y-3.5 rounded-xl border border-border bg-card p-4 transition-all"
+                                                class="space-y-4 rounded-xl border border-border bg-card p-4 transition-all"
                                                 dusk="courier-fields-{{ $claim->id }}"
                                             >
                                                 <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                                                     Data Pengemudi Kurir
                                                 </p>
-
-                                                @if ($pickupAddress)
-                                                    <div class="rounded-lg border border-border bg-background p-3 text-xs text-foreground">
-                                                        <p class="font-medium text-primary flex items-center gap-1.5">
-                                                            <x-icon name="info" class="h-3.5 w-3.5" />
-                                                            <span>Petunjuk Penjemputan Kurir</span>
-                                                        </p>
-                                                        <p class="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                                                            Gunakan alamat <strong class="text-foreground">{{ $pickupAddress }}</strong> ({{ $post?->donor?->nama_usaha ?? 'lokasi donor' }}) sebagai titik penjemputan saat Anda memesan Gojek/Grab.
-                                                            @if ($donorPhone)
-                                                                Berikan kontak donor (<strong class="text-foreground">{{ $donorPhone }}</strong>) ke catatan driver jika kurir memerlukan koordinasi saat tiba di lokasi.
-                                                            @endif
-                                                        </p>
-                                                    </div>
-                                                @endif
 
                                                 {{-- Platform --}}
                                                 <div>
@@ -733,7 +718,7 @@
                                                 </div>
 
                                                 {{-- Nama & Nomor Kendaraan --}}
-                                                <div class="grid gap-3 sm:grid-cols-2">
+                                                <div class="grid gap-4 sm:grid-cols-2">
                                                     <div>
                                                         <label for="nama_pengemudi-{{ $claim->id }}" class="block text-xs font-medium text-foreground">
                                                             Nama Pengemudi <span class="text-secondary">*</span>
