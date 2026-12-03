@@ -99,7 +99,7 @@ class ClaimController extends Controller
         ]);
 
         if ($claimService->quotaSummary($recipientId)['exhausted']) {
-            $limit = RecipientClaimService::DAILY_CLAIM_LIMIT;
+            $limit = $claimService->limitFor($recipientId);
 
             return back()->withErrors(['jumlah_porsi' => "Kuota klaim harian Anda sudah habis ({$limit}/{$limit})."]);
         }
