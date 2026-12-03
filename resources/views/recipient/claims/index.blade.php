@@ -413,27 +413,31 @@
                             {{-- Aksi --}}
                             <div class="border-t border-border pt-3 lg:border-t-0 lg:pt-0 lg:text-right">
                                 @if ($statusKey === 'disetujui' && ! $claim->hasPickupMethod())
-                                    <button
-                                        type="button"
+                                    <x-button
+                                        size="sm"
+                                        class="w-full lg:w-auto"
                                         x-data
                                         x-on:click="$dispatch('open-modal', 'claim-detail-{{ $claim->id }}')"
                                         dusk="claim-detail-{{ $claim->id }}"
-                                        class="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-2 lg:w-auto"
                                     >
-                                        <x-icon name="truck" class="h-3.5 w-3.5" />
+                                        <x-slot:icon>
+                                            <x-icon name="truck" />
+                                        </x-slot:icon>
                                         Pilih Metode
-                                    </button>
+                                    </x-button>
                                 @else
-                                    <button
-                                        type="button"
+                                    <x-button
+                                        size="sm"
+                                        class="btn-secondary w-full lg:w-auto"
                                         x-data
                                         x-on:click="$dispatch('open-modal', 'claim-detail-{{ $claim->id }}')"
                                         dusk="claim-detail-{{ $claim->id }}"
-                                        class="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3.5 text-xs font-semibold text-foreground transition hover:bg-accent focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-2 lg:w-auto"
                                     >
-                                        <x-icon name="eye" class="h-3.5 w-3.5" />
+                                        <x-slot:icon>
+                                            <x-icon name="eye" />
+                                        </x-slot:icon>
                                         Detail
-                                    </button>
+                                    </x-button>
                                 @endif
                             </div>
 
@@ -806,14 +810,17 @@
 
                                             {{-- Tombol Simpan --}}
                                             <div class="pt-2">
-                                                <button
+                                                <x-button
                                                     type="submit"
+                                                    size="sm"
+                                                    class="w-full"
                                                     dusk="submit-pickup-method-{{ $claim->id }}"
-                                                    class="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/30"
                                                 >
-                                                    <x-icon name="check" class="h-3.5 w-3.5" />
+                                                    <x-slot:icon>
+                                                        <x-icon name="check" />
+                                                    </x-slot:icon>
                                                     Simpan Metode Pengambilan
-                                                </button>
+                                                </x-button>
                                             </div>
                                         </form>
                                     </div>
