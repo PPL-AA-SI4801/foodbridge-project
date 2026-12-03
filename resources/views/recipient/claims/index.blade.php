@@ -35,6 +35,14 @@
         return $dt->copy()->locale('id')->translatedFormat('d F Y').', pukul '.$dt->format('H:i');
     };
 
+    $humanDate = function ($dt): ?string {
+        if (! $dt) {
+            return null;
+        }
+
+        return $dt->copy()->locale('id')->translatedFormat('d F Y');
+    };
+
     $columns = 'lg:grid-cols-[minmax(0,0.35fr)_minmax(0,2.1fr)_minmax(0,0.6fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_minmax(0,0.8fr)]';
 @endphp
 
@@ -389,7 +397,7 @@
                             <div class="flex items-center justify-between gap-3 lg:block">
                                 <span class="text-xs text-muted-foreground lg:hidden">Tgl Klaim</span>
                                 <p class="flex items-center gap-2 text-sm text-muted-foreground lg:block">
-                                    {{ $claim->tanggal_klaim->format('d/m/Y') }}
+                                    {{ $humanDate($claim->tanggal_klaim) }}
                                     @if ($claim->tanggal_klaim->isToday())
                                         <span class="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-primary">Hari ini</span>
                                     @endif
@@ -456,7 +464,7 @@
                                     </div>
                                     <div>
                                         <dt class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tanggal klaim</dt>
-                                        <dd class="mt-1 text-sm font-medium text-foreground">{{ $claim->tanggal_klaim->format('d/m/Y') }}</dd>
+                                        <dd class="mt-1 text-sm font-medium text-foreground">{{ $humanDate($claim->tanggal_klaim) }}</dd>
                                     </div>
                                     <div>
                                         <dt class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Metode pengambilan</dt>
