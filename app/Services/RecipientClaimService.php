@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Claim;
+use App\Models\RecipientProfile;
 use App\Support\ClaimStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -13,6 +14,14 @@ class RecipientClaimService
      * Maximum number of non-rejected claims a recipient may submit per day.
      */
     public const DAILY_CLAIM_LIMIT = 3;
+
+    /**
+     * Per-account quota overrides (email => limit).
+     * Akun demo utama diberi kelonggaran agar tidak cepat habis saat testing.
+     */
+    private const QUOTA_OVERRIDES = [
+        'penerima@foodbridge.test' => 10,
+    ];
 
     /**
      * Number of claims shown on each page of "Klaim Saya".
@@ -61,6 +70,16 @@ class RecipientClaimService
     }
 
     /**
+     * Resolve the daily limit for a recipient (override khusus demo, default 3).
+     */
+    public function limitFor(int $recipientId): int
+    {
+        $email = RecipientProfile::whereKey($recipientId)->with('user:id,email')->first()?->user?->email;
+
+        return self::QUOTA_OVERRIDES[$email] ?? self::DAILY_CLAIM_LIMIT;
+    }
+
+    /**
      * Count today's claims that consume the daily quota. Rejected claims are ignored.
      */
     public function dailyClaimsCount(int $recipientId): int
@@ -80,12 +99,13 @@ class RecipientClaimService
     public function quotaSummary(int $recipientId): array
     {
         $used = $this->dailyClaimsCount($recipientId);
+        $limit = $this->limitFor($recipientId);
 
         return [
-            'limit' => self::DAILY_CLAIM_LIMIT,
+            'limit' => $limit,
             'used' => $used,
-            'remaining' => max(0, self::DAILY_CLAIM_LIMIT - $used),
-            'exhausted' => $used >= self::DAILY_CLAIM_LIMIT,
+            'remaining' => max(0, $limit - $used),
+            'exhausted' => $used >= $limit,
         ];
     }
 

@@ -33,7 +33,8 @@ class ClaimSeeder extends Seeder
 
         $today = Carbon::today();
 
-        // Recipient demo: 3 non-rejected claims today to exhaust daily quota.
+        // Recipient demo (limit 10 via RecipientClaimService::QUOTA_OVERRIDES):
+        // 3 non-rejected claims today agar sisa 7/10 saat testing.
         if ($demoRecipient) {
             $this->upsertClaim($posts->get('Nasi Ayam Geprek Tersedia'), $demoRecipient, [
                 'jumlah_porsi' => 2,
