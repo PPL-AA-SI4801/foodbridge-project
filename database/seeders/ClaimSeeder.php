@@ -408,7 +408,7 @@ class ClaimSeeder extends Seeder
                 [
                     'rating' => 5,
                     'komentar' => 'Makanan enak dan pengantaran tepat waktu.',
-                    'jenis_feedback' => 'positif',
+                    'jenis_feedback' => 'ulasan',
                     'foto_bukti' => 'seed/placeholder.webp',
                     'status_penanganan' => 'selesai',
                     'tindak_lanjut' => null,
@@ -427,7 +427,7 @@ class ClaimSeeder extends Seeder
                 [
                     'rating' => 4,
                     'komentar' => 'Terima kasih, makanan masih layak konsumsi.',
-                    'jenis_feedback' => 'positif',
+                    'jenis_feedback' => 'ulasan',
                     'foto_bukti' => 'seed/placeholder.webp',
                     'status_penanganan' => null,
                     'tindak_lanjut' => null,
