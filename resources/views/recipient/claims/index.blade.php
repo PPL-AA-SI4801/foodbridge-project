@@ -564,8 +564,8 @@
                                     </div>
                                 @endif
 
-                                {{-- PBI-12: kode hanya tampil saat Disetujui + Ambil Sendiri, tidak setelah Selesai --}}
-                                @if ($claim->kode_verifikasi && $statusKey === 'disetujui' && in_array($claim->metode_pengambilan, ['ambil_sendiri'], true))
+                                {{-- Kode verifikasi: tampil saat Disetujui (Ambil Sendiri maupun Kurir Online), tidak setelah Selesai --}}
+                                @if ($claim->kode_verifikasi && $statusKey === 'disetujui' && in_array($claim->metode_pengambilan, ['ambil_sendiri', 'kurir_online', 'kurir'], true))
                                     <div class="mt-4 rounded-xl border border-border bg-card px-4 py-3">
                                         <p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Kode verifikasi</p>
                                         <p class="mt-1 font-mono text-lg font-semibold tracking-[0.2em] text-foreground" dusk="verification-code-{{ $claim->id }}">{{ $claim->kode_verifikasi }}</p>
