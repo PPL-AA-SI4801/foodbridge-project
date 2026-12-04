@@ -35,14 +35,6 @@
         return $dt->copy()->locale('id')->translatedFormat('d F Y').', pukul '.$dt->format('H:i');
     };
 
-    $humanDate = function ($dt): ?string {
-        if (! $dt) {
-            return null;
-        }
-
-        return $dt->copy()->locale('id')->translatedFormat('d F Y');
-    };
-
     $columns = 'lg:grid-cols-[minmax(0,0.35fr)_minmax(0,2.1fr)_minmax(0,0.6fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_minmax(0,0.8fr)]';
 @endphp
 
@@ -231,16 +223,19 @@
                             >
                         </div>
 
-                        <select
-                            name="status"
-                            aria-label="Filter status klaim"
-                            class="h-9 rounded-md border border-input bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                        >
-                            <option value="">Semua status</option>
-                            @foreach ($statusOptions as $value => $label)
-                                <option value="{{ $value }}" @selected(($filters['status'] ?? null) === $value)>{{ $label }}</option>
-                            @endforeach
-                        </select>
+                        <div class="relative">
+                            <select
+                                name="status"
+                                aria-label="Filter status klaim"
+                                class="h-9 w-full appearance-none rounded-md border border-input bg-card pl-3 pr-9 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 sm:w-auto"
+                            >
+                                <option value="">Semua status</option>
+                                @foreach ($statusOptions as $value => $label)
+                                    <option value="{{ $value }}" @selected(($filters['status'] ?? null) === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <x-icon name="chevron-down" class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        </div>
 
                         <x-button type="submit" size="sm">
                             <x-slot:icon>
@@ -308,7 +303,7 @@
                 </div>
             @else
                 {{-- Baris judul kolom, hanya tampil di desktop --}}
-                <div class="hidden gap-4 border-b border-border bg-muted px-6 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground lg:grid {{ $columns }}" aria-hidden="true">
+                <div class="hidden gap-2 border-b border-border bg-muted px-6 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground lg:grid {{ $columns }}" aria-hidden="true">
                     <span>No</span>
                     <span>Makanan</span>
                     <span>Porsi</span>
@@ -332,7 +327,7 @@
                         <li
                             id="claim-{{ $claim->id }}"
                             @class([
-                                'grid gap-3 px-4 py-4 transition-colors hover:bg-muted/40 sm:px-6 lg:items-center lg:gap-4',
+                                'grid gap-2 px-4 py-4 transition-colors hover:bg-muted/40 sm:px-6 lg:items-center lg:gap-2',
                                 'bg-accent/30 ring-2 ring-inset ring-primary/25' => $claim->id === $focusedClaimId,
                                 $columns,
                             ])
@@ -396,10 +391,10 @@
                             {{-- Tanggal --}}
                             <div class="flex items-center justify-between gap-3 lg:block">
                                 <span class="text-xs text-muted-foreground lg:hidden">Tgl Klaim</span>
-                                <p class="flex items-center gap-2 text-sm text-muted-foreground lg:block">
-                                    {{ $humanDate($claim->tanggal_klaim) }}
+                                <p class="text-sm text-muted-foreground">
+                                    {{ $claim->tanggal_klaim->format('d/m/Y') }}
                                     @if ($claim->tanggal_klaim->isToday())
-                                        <span class="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-primary">Hari ini</span>
+                                        <span class="mt-1 block w-fit rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-primary">Hari ini</span>
                                     @endif
                                 </p>
                             </div>
@@ -415,7 +410,7 @@
                                 @if ($statusKey === 'disetujui' && ! $claim->hasPickupMethod())
                                     <x-button
                                         size="sm"
-                                        class="w-full lg:w-auto"
+                                        class="w-full lg:mr-3 lg:w-auto"
                                         x-data
                                         x-on:click="$dispatch('open-modal', 'claim-detail-{{ $claim->id }}')"
                                         dusk="claim-detail-{{ $claim->id }}"
@@ -468,7 +463,7 @@
                                     </div>
                                     <div>
                                         <dt class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tanggal klaim</dt>
-                                        <dd class="mt-1 text-sm font-medium text-foreground">{{ $humanDate($claim->tanggal_klaim) }}</dd>
+                                        <dd class="mt-1 text-sm font-medium text-foreground">{{ $claim->tanggal_klaim->format('d/m/Y') }}</dd>
                                     </div>
                                     <div>
                                         <dt class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Metode pengambilan</dt>
@@ -603,9 +598,22 @@
                                             @if ($claim->courierDetail->foto_bukti)
                                                 <div class="mt-3 border-t border-border/60 pt-2.5">
                                                     <p class="text-xs text-muted-foreground">Tangkapan layar pesanan:</p>
-                                                    <a href="{{ asset('storage/'.$claim->courierDetail->foto_bukti) }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block overflow-hidden rounded-lg border border-border hover:opacity-90 transition">
-                                                        <img src="{{ asset('storage/'.$claim->courierDetail->foto_bukti) }}" alt="Tangkapan layar pesanan" class="h-28 w-auto object-cover" />
-                                                    </a>
+                                                    <x-image-lightbox
+                                                        :src="asset('storage/'.$claim->courierDetail->foto_bukti)"
+                                                        alt="Tangkapan layar pesanan"
+                                                        class="mt-1"
+                                                    />
+                                                </div>
+                                            @endif
+
+                                            @if ($claim->courierDetail->foto_serah_terima)
+                                                <div class="mt-3 border-t border-border/60 pt-2.5" dusk="recipient-handover-photo-{{ $claim->id }}">
+                                                    <p class="text-xs text-muted-foreground">Foto serah terima kurir:</p>
+                                                    <x-image-lightbox
+                                                        :src="asset('storage/'.$claim->courierDetail->foto_serah_terima)"
+                                                        alt="Foto serah terima kurir"
+                                                        class="mt-1"
+                                                    />
                                                 </div>
                                             @endif
                                         </div>
