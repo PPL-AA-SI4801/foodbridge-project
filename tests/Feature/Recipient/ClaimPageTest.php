@@ -5,6 +5,7 @@ namespace Tests\Feature\Recipient;
 use App\Enums\FoodPostStatus;
 use App\Enums\Role;
 use App\Models\Claim;
+use App\Models\CourierDetail;
 use App\Models\DonorProfile;
 use App\Models\FoodCategory;
 use App\Models\FoodPost;
@@ -244,6 +245,33 @@ class ClaimPageTest extends TestCase
             ->assertSessionHasErrors('jumlah_porsi');
 
         $this->assertDatabaseCount('claims', 1);
+    }
+
+    public function test_recipient_can_see_courier_handover_photo_after_completion(): void
+    {
+        [$recipient] = $this->recipientProfile();
+        $post = $this->foodPost($this->donorProfile(), $this->foodCategory());
+        $claim = $this->claim($recipient, $post, [
+            'status' => 'completed',
+            'metode_pengambilan' => Claim::METHOD_KURIR_ONLINE,
+            'approved_at' => now()->subHour(),
+            'completed_at' => now(),
+        ]);
+        CourierDetail::create([
+            'claim_id' => $claim->id,
+            'platform' => 'Gojek',
+            'nama_pengemudi' => 'Budi Santoso',
+            'no_kendaraan' => 'D 1234 ABC',
+            'kode_verifikasi_kurir' => 'GJ-48213',
+            'foto_bukti' => 'seed/placeholder.webp',
+            'foto_serah_terima' => 'courier_handovers/kurir.jpg',
+        ]);
+
+        $this->actingAs($recipient->user)
+            ->get(route('recipient.claims.index'))
+            ->assertOk()
+            ->assertSee('Foto serah terima kurir:', false)
+            ->assertSee('storage/courier_handovers/kurir.jpg', false);
     }
 
     public function test_claim_seeder_is_idempotent_and_covers_every_demo_status(): void
