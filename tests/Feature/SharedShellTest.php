@@ -158,7 +158,8 @@ class SharedShellTest extends TestCase
         $sidebar = $this->sidebar($html, 'app-sidebar');
 
         $this->assertStringContainsString('aria-current="page"', $sidebar);
-        $this->assertStringNotContainsString('Ulasan dan Laporan', $sidebar);
+        // PBI-13: route recipient.reviews.index kini ada sehingga menu tampil.
+        $this->assertStringContainsString('Ulasan dan Laporan', $sidebar);
     }
 
     public function test_admin_shell_has_one_document_one_sidebar_and_one_content_surface(): void
