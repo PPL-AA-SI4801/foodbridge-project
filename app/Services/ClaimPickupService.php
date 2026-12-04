@@ -7,6 +7,7 @@ use App\Models\Claim;
 use App\Models\CourierDetail;
 use App\Models\InAppNotification;
 use App\Models\User;
+use App\Support\ClaimCode;
 use DomainException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -85,6 +86,15 @@ class ClaimPickupService
 
                 $lockedClaim->metode_pengambilan = $metode;
                 $lockedClaim->save();
+
+                // PBI-12: terbitkan kode 6 digit saat metode ambil-sendiri disimpan.
+                // Keunikan dijaga aplikasi (tanpa constraint unik DB, sesuai ERD).
+                if (! $isKurir && empty($lockedClaim->kode_verifikasi)) {
+                    $lockedClaim->kode_verifikasi = ClaimCode::generateUnique(
+                        fn (string $code): bool => Claim::where('kode_verifikasi', $code)->exists()
+                    );
+                    $lockedClaim->save();
+                }
 
                 $foodTitle = $lockedClaim->post?->judul ?? 'makanan';
                 $pesan = $isKurir

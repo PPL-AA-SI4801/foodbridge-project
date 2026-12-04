@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['jumlah_porsi', 'status', 'metode_pengambilan', 'kode_verifikasi', 'tanggal_klaim', 'approved_at', 'completed_at', 'post_id', 'recipient_id', 'user_id'])]
+#[Fillable(['jumlah_porsi', 'status', 'metode_pengambilan', 'kode_verifikasi', 'tanggal_klaim', 'approved_at', 'completed_at', 'post_id', 'recipient_id'])]
 #[WithoutTimestamps]
 class Claim extends Model
 {
@@ -88,14 +88,6 @@ class Claim extends Model
     public function recipient(): BelongsTo
     {
         return $this->belongsTo(RecipientProfile::class, 'recipient_id');
-    }
-
-    /**
-     * Relasi langsung ke User (penerima) untuk keperluan notifikasi.
-     */
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'user_id');
     }
 
     /**
