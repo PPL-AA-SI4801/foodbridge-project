@@ -38,7 +38,7 @@
     $columns = 'lg:grid-cols-[minmax(0,0.35fr)_minmax(0,2.1fr)_minmax(0,0.6fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_minmax(0,0.8fr)]';
 @endphp
 
-<x-app-layout>
+<x-app-layout :title="\App\Support\PageTitle::make('Klaim Saya', auth()->user())">
     <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {{-- Notifikasi flash --}}
         @if (session('success') || session('status'))
