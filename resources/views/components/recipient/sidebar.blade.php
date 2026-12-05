@@ -1,6 +1,21 @@
 @props([])
 
 @php
+    $user = auth()->user();
+    $recipientProfile = $user?->recipientProfile;
+    $needsPickupMethod = $recipientProfile
+        ? \App\Models\Claim::query()
+            ->where('recipient_id', $recipientProfile->id)
+            ->whereIn('status', \App\Support\ClaimStatus::GROUPS['disetujui'])
+            ->where(function ($query) {
+                $query->whereNull('metode_pengambilan')->orWhere('metode_pengambilan', '');
+            })
+            ->whereHas('post', function ($query) {
+                $query->whereNull('batas_konsumsi')->orWhere('batas_konsumsi', '>', now());
+            })
+            ->count()
+        : 0;
+
     $navItems = [
         [
             'label' => 'Dashboard',
@@ -19,6 +34,7 @@
             'icon' => 'clipboard-check',
             'route' => 'recipient.claims.index',
             'active' => request()->routeIs('recipient.claims.*'),
+            'badge' => $needsPickupMethod,
         ],
         [
             'label' => 'Request Board',
@@ -54,6 +70,7 @@
                     :icon="$item['icon']"
                     :href="route($item['route'])"
                     :active="$item['active']"
+                    :badge="$item['badge'] ?? null"
                 />
             @endif
         @endforeach

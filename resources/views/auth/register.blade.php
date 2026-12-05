@@ -11,7 +11,7 @@
     $fileClass = 'mt-1.5 block w-full min-w-0 cursor-pointer rounded-md border border-input bg-white p-2 text-sm text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-foreground hover:file:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
 @endphp
 
-<x-guest-layout width="lg">
+<x-guest-layout width="lg" title="Daftar">
     <div x-data="{
             step: {{ $startStep }},
             role: '{{ $selectedRole }}',

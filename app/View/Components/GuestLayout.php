@@ -10,7 +10,7 @@ class GuestLayout extends Component
     /**
      * Create a new component instance.
      */
-    public function __construct(public string $width = 'md')
+    public function __construct(public string $width = 'md', public ?string $title = null)
     {
         //
     }
