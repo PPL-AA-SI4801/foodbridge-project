@@ -845,12 +845,19 @@
                                         {{ __('Tutup') }}
                                     </x-button>
 
-                                    @if (\Illuminate\Support\Facades\Route::has('recipient.reviews.index'))
-                                        <x-button href="{{ route('recipient.reviews.index') }}" size="sm">
+                                    @if ($statusKey === 'selesai' && $claim->foodReview === null && \Illuminate\Support\Facades\Route::has('recipient.reviews.index'))
+                                        <x-button :href="route('recipient.reviews.index', ['claim' => $claim->id, 'jenis' => 'ulasan'])" size="sm" dusk="beri-ulasan-{{ $claim->id }}">
                                             <x-slot:icon>
                                                 <x-icon name="star" />
                                             </x-slot:icon>
                                             {{ __('Beri Ulasan') }}
+                                        </x-button>
+
+                                        <x-button :href="route('recipient.reviews.index', ['claim' => $claim->id, 'jenis' => 'laporan'])" size="sm" class="btn-secondary" dusk="laporkan-{{ $claim->id }}">
+                                            <x-slot:icon>
+                                                <x-icon name="triangle-alert" />
+                                            </x-slot:icon>
+                                            {{ __('Laporkan') }}
                                         </x-button>
                                     @endif
                                 </div>
