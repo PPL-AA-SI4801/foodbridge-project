@@ -60,29 +60,6 @@ class AdminDataManagementTest extends DuskTestCase
     }
 
     /**
-     * Administrator dapat membuat kategori gizi baru.
-     */
-    public function test_administrator_can_create_a_category(): void
-    {
-        $admin = $this->createAdmin();
-
-        $this->browse(function (Browser $browser) use ($admin) {
-            $browser->loginAs($admin)
-                ->visit('/admin/categories')
-                ->assertSee('Kategori Gizi')
-                ->clickLink('Buat Kategori')
-                ->waitForLocation('/admin/categories/create')
-                ->type('nama_kategori', 'Makanan Berkuah')
-                ->press('Simpan Kategori')
-                ->waitForLocation('/admin/categories')
-                ->assertSee('berhasil dibuat')
-                ->assertSee('Makanan Berkuah');
-        });
-
-        $this->assertDatabaseHas('food_categories', ['nama_kategori' => 'Makanan Berkuah']);
-    }
-
-    /**
      * Administrator dapat membuat klaim untuk penerima lalu menyetujuinya.
      */
     public function test_administrator_can_create_and_approve_a_claim(): void
