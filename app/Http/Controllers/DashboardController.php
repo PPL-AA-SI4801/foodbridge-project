@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\ImpactReportExport;
 use App\Models\Claim;
 use App\Models\FoodPost;
+use App\Services\ImpactReportService;
 use App\Support\ClaimStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -11,9 +13,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DashboardController extends Controller
 {
+    private const DONOR_EXPORT_FILENAME = 'laporan-dampak-donor.xlsx';
+
     /**
      * Show the donor impact and operational dashboard.
      */
@@ -227,11 +233,146 @@ class DashboardController extends Controller
     }
 
     /**
+     * Unduh laporan dampak penyaluran milik donor dalam format Excel.
+     */
+    public function exportDonor(Request $request, ImpactReportService $reports): BinaryFileResponse|RedirectResponse
+    {
+        $period = $this->validatedReportPeriod($request, 'dashboard.donor');
+
+        if ($period instanceof RedirectResponse) {
+            return $period;
+        }
+
+        [$startAt, $endAt] = $period;
+
+        $donorProfile = $request->user()?->donorProfile;
+
+        if ($donorProfile === null) {
+            return $this->emptyReportRedirect($request, 'dashboard.donor');
+        }
+
+        $query = $reports->donorCompletedClaimsQuery($donorProfile, $startAt, $endAt);
+
+        if (! (clone $query)->exists()) {
+            return $this->emptyReportRedirect($request, 'dashboard.donor');
+        }
+
+        $summary = $reports->summary($query);
+
+        $export = new ImpactReportExport(
+            $query,
+            $summary,
+            $reports->categoryBreakdown($query, $summary['total_portions_distributed']),
+            [
+                'scope' => 'Donor: '.$donorProfile->nama_usaha,
+                'period' => $this->periodLabel($startAt, $endAt),
+                'generated_at' => now()->format('d/m/Y H:i'),
+            ],
+            false,
+        );
+
+        return Excel::download($export, self::DONOR_EXPORT_FILENAME);
+    }
+
+    /**
      * Show the recipient dashboard.
      */
     public function recipient(): View
     {
         return view('dashboard');
     }
-}
 
+    /**
+     * Validasi filter periode laporan dengan aturan yang sama seperti dashboard.
+     *
+     * @return array{0: ?Carbon, 1: ?Carbon}|RedirectResponse
+     */
+    private function validatedReportPeriod(Request $request, string $redirectRoute): array|RedirectResponse
+    {
+        $validator = Validator::make(
+            $request->only(['start_datetime', 'end_datetime']),
+            [
+                'start_datetime' => ['nullable', 'date'],
+                'end_datetime' => ['nullable', 'date'],
+            ],
+            [
+                'start_datetime.date' => 'Format tanggal dan waktu mulai tidak valid.',
+                'end_datetime.date' => 'Format tanggal dan waktu selesai tidak valid.',
+            ]
+        );
+
+        $validator->after(function ($validator) use ($request): void {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $rawStart = $request->query('start_datetime');
+            $rawEnd = $request->query('end_datetime');
+
+            if (is_string($rawStart) && $rawStart !== '' && is_string($rawEnd) && $rawEnd !== '') {
+                $start = Carbon::parse($rawStart);
+                $end = Carbon::parse($rawEnd);
+
+                if ($end->lt($start)) {
+                    $validator->errors()->add(
+                        'end_datetime',
+                        'Tanggal dan waktu selesai harus setelah atau sama dengan tanggal dan waktu mulai.'
+                    );
+                }
+            }
+        });
+
+        if ($validator->fails()) {
+            return redirect()
+                ->route($redirectRoute)
+                ->withErrors($validator)
+                ->withInput();
+        }
+
+        $rawStart = $request->query('start_datetime');
+        $rawEnd = $request->query('end_datetime');
+
+        return [
+            is_string($rawStart) && trim($rawStart) !== '' ? Carbon::parse($rawStart) : null,
+            is_string($rawEnd) && trim($rawEnd) !== '' ? Carbon::parse($rawEnd) : null,
+        ];
+    }
+
+    /**
+     * Arahkan kembali ke dashboard dengan pesan saat tidak ada data untuk diekspor.
+     */
+    private function emptyReportRedirect(Request $request, string $routeName): RedirectResponse
+    {
+        return redirect()
+            ->route($routeName, $this->filterQuery($request))
+            ->with('error', ImpactReportService::EMPTY_REPORT_MESSAGE);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function filterQuery(Request $request): array
+    {
+        return array_filter(
+            $request->only(['start_datetime', 'end_datetime']),
+            fn ($value): bool => is_string($value) && trim($value) !== ''
+        );
+    }
+
+    private function periodLabel(?Carbon $startAt, ?Carbon $endAt): string
+    {
+        if ($startAt === null && $endAt === null) {
+            return 'Seluruh periode';
+        }
+
+        if ($startAt !== null && $endAt !== null) {
+            return $startAt->format('d/m/Y H:i').' s.d. '.$endAt->format('d/m/Y H:i');
+        }
+
+        if ($startAt !== null) {
+            return 'Sejak '.$startAt->format('d/m/Y H:i');
+        }
+
+        return 'Sampai '.$endAt->format('d/m/Y H:i');
+    }
+}
