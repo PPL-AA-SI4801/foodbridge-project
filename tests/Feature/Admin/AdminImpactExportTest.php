@@ -103,6 +103,45 @@ class AdminImpactExportTest extends TestCase
         });
     }
 
+    public function test_administrator_export_endpoint_returns_real_workbook_with_multiple_donors(): void
+    {
+        $admin = $this->createActiveUser(Role::Administrator);
+        [, $donorOne] = $this->createDonor('Donor Platform A');
+        [, $donorTwo] = $this->createDonor('Donor Platform B');
+
+        [, $recipient] = $this->createRecipient('Panti Platform Bersama');
+        $category = FoodCategory::create(['nama_kategori' => 'Nasi & Lauk']);
+
+        $postOne = $this->createFoodPost($donorOne, $category, 'Makanan Platform A', 20);
+        $postTwo = $this->createFoodPost($donorTwo, $category, 'Makanan Platform B', 30);
+
+        $this->createClaim($postOne, $recipient, 8, [
+            'completed_at' => Carbon::parse('2026-11-10 10:00:00'),
+            'tanggal_klaim' => Carbon::parse('2026-11-10'),
+        ]);
+
+        $this->createClaim($postTwo, $recipient, 12, [
+            'completed_at' => Carbon::parse('2026-11-11 10:00:00'),
+            'tanggal_klaim' => Carbon::parse('2026-11-11'),
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('admin.export'));
+
+        $response->assertOk()
+            ->assertDownload('laporan-dampak-platform.xlsx');
+
+        Storage::fake('local');
+        Storage::disk('local')->put('admin-real-export.xlsx', $response->streamedContent());
+
+        $spreadsheet = IOFactory::load(Storage::disk('local')->path('admin-real-export.xlsx'));
+        $detailRows = $spreadsheet->getSheet(1)->toArray();
+        $donorNames = array_column($detailRows, 1);
+
+        $this->assertCount(3, $detailRows);
+        $this->assertContains('Donor Platform A', $donorNames);
+        $this->assertContains('Donor Platform B', $donorNames);
+    }
+
     public function test_administrator_export_respects_period_filter_and_legacy_completed_at_fallback(): void
     {
         $admin = $this->createActiveUser(Role::Administrator);
@@ -242,6 +281,24 @@ class AdminImpactExportTest extends TestCase
 
         $response->assertRedirect(route('dashboard.admin', $filters))
             ->assertSessionHas('error', 'Tidak ada data penyaluran untuk diekspor.');
+
+        Excel::shouldNotHaveReceived('download');
+    }
+
+    public function test_administrator_empty_export_renders_notice_on_dashboard(): void
+    {
+        $admin = $this->createActiveUser(Role::Administrator);
+        $filters = ['end_datetime' => '2026-11-30T23:59'];
+
+        Excel::spy();
+
+        $response = $this->actingAs($admin)->get(route('admin.export', $filters));
+
+        $response->assertRedirect(route('dashboard.admin', $filters));
+
+        $this->followRedirects($response)
+            ->assertOk()
+            ->assertSee('Tidak ada data penyaluran untuk diekspor.');
 
         Excel::shouldNotHaveReceived('download');
     }

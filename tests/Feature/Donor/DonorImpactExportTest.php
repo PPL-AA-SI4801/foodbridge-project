@@ -14,7 +14,9 @@ use App\Models\RecipientProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Tests\TestCase;
 
@@ -149,6 +151,83 @@ class DonorImpactExportTest extends TestCase
         });
     }
 
+    public function test_donor_export_endpoint_returns_real_workbook_without_other_donor_data(): void
+    {
+        [$donorUser, $donorProfile] = $this->createDonor('Donor Ekspor Nyata A');
+        [, $otherDonor] = $this->createDonor('Donor Ekspor Nyata B');
+
+        [, $recipient] = $this->createRecipient('Panti Ekspor Nyata');
+        $category = FoodCategory::create(['nama_kategori' => 'Makanan Siap Saji']);
+
+        $donorPost = $this->createFoodPost($donorProfile, $category, 'Makanan Donor A', 25);
+        $otherPost = $this->createFoodPost($otherDonor, $category, 'Makanan Donor B', 40);
+
+        $this->createClaim($donorPost, $recipient, 12, [
+            'completed_at' => Carbon::parse('2026-11-10 10:00:00'),
+            'tanggal_klaim' => Carbon::parse('2026-11-10'),
+        ]);
+
+        $this->createClaim($otherPost, $recipient, 20, [
+            'completed_at' => Carbon::parse('2026-11-11 10:00:00'),
+            'tanggal_klaim' => Carbon::parse('2026-11-11'),
+        ]);
+
+        $response = $this->actingAs($donorUser)->get(route('donor.export'));
+
+        $response->assertOk()
+            ->assertDownload('laporan-dampak-donor.xlsx');
+
+        Storage::fake('local');
+        Storage::disk('local')->put('donor-real-export.xlsx', $response->streamedContent());
+
+        $spreadsheet = IOFactory::load(Storage::disk('local')->path('donor-real-export.xlsx'));
+        $detailRows = $spreadsheet->getSheet(1)->toArray();
+
+        $this->assertCount(2, $detailRows);
+        $this->assertSame('Makanan Donor A', $detailRows[1][3]);
+        $this->assertSame(12, (int) $detailRows[1][5]);
+        $this->assertNotContains('Makanan Donor B', array_column($detailRows, 3));
+    }
+
+    public function test_donor_export_includes_more_than_eight_completed_claims(): void
+    {
+        [$donorUser, $donorProfile] = $this->createDonor('Donor Riwayat Lengkap');
+        [, $recipient] = $this->createRecipient('Panti Riwayat Lengkap');
+        $category = FoodCategory::create(['nama_kategori' => 'Makanan Siap Saji']);
+
+        $expectedTitles = [];
+
+        for ($index = 1; $index <= 10; $index++) {
+            $title = sprintf('Riwayat Klaim %02d', $index);
+            $expectedTitles[] = $title;
+
+            $post = $this->createFoodPost($donorProfile, $category, $title, 1);
+
+            $this->createClaim($post, $recipient, 1, [
+                'completed_at' => Carbon::parse('2026-11-01 10:00:00')->addDays($index),
+                'tanggal_klaim' => Carbon::parse('2026-11-01')->addDays($index),
+            ]);
+        }
+
+        $response = $this->actingAs($donorUser)->get(route('donor.export'));
+
+        $response->assertOk()
+            ->assertDownload('laporan-dampak-donor.xlsx');
+
+        Storage::fake('local');
+        Storage::disk('local')->put('donor-history-export.xlsx', $response->streamedContent());
+
+        $spreadsheet = IOFactory::load(Storage::disk('local')->path('donor-history-export.xlsx'));
+        $detailRows = $spreadsheet->getSheet(1)->toArray();
+        $titles = array_column(array_slice($detailRows, 1), 3);
+
+        sort($expectedTitles);
+        sort($titles);
+
+        $this->assertCount(11, $detailRows);
+        $this->assertSame($expectedTitles, $titles);
+    }
+
     public function test_donor_export_rejects_invalid_period_without_downloading(): void
     {
         [$donorUser] = $this->createDonor('Resto Validasi Filter');
@@ -177,6 +256,24 @@ class DonorImpactExportTest extends TestCase
 
         $response->assertRedirect(route('dashboard.donor', $filters))
             ->assertSessionHas('error', 'Tidak ada data penyaluran untuk diekspor.');
+
+        Excel::shouldNotHaveReceived('download');
+    }
+
+    public function test_donor_empty_export_renders_notice_on_dashboard(): void
+    {
+        [$donorUser] = $this->createDonor('Resto Notifikasi Kosong');
+        $filters = ['start_datetime' => '2026-11-01T00:00'];
+
+        Excel::spy();
+
+        $response = $this->actingAs($donorUser)->get(route('donor.export', $filters));
+
+        $response->assertRedirect(route('dashboard.donor', $filters));
+
+        $this->followRedirects($response)
+            ->assertOk()
+            ->assertSee('Tidak ada data penyaluran untuk diekspor.');
 
         Excel::shouldNotHaveReceived('download');
     }
