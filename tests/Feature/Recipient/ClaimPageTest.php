@@ -5,6 +5,7 @@ namespace Tests\Feature\Recipient;
 use App\Enums\FoodPostStatus;
 use App\Enums\Role;
 use App\Models\Claim;
+use App\Models\CourierDetail;
 use App\Models\DonorProfile;
 use App\Models\FoodCategory;
 use App\Models\FoodPost;
@@ -205,6 +206,72 @@ class ClaimPageTest extends TestCase
             ->assertSessionHasErrors('jumlah_porsi');
 
         $this->assertDatabaseCount('claims', 3);
+    }
+
+    public function test_store_rejects_a_post_that_is_no_longer_available(): void
+    {
+        [$recipient] = $this->recipientProfile();
+        $category = $this->foodCategory();
+        $donor = $this->donorProfile();
+        $unavailablePost = $this->foodPost($donor, $category, [
+            'judul' => 'Makanan Tidak Tersedia',
+            'status' => FoodPostStatus::Habis,
+            'sisa_porsi' => 5,
+        ]);
+
+        $this->actingAs($recipient->user)
+            ->from(route('recipient.catalog.index'))
+            ->post(route('recipient.claims.store', $unavailablePost), ['jumlah_porsi' => 1])
+            ->assertRedirect(route('recipient.catalog.index'))
+            ->assertSessionHasErrors('jumlah_porsi');
+
+        $this->assertDatabaseCount('claims', 0);
+    }
+
+    public function test_store_rejects_a_post_that_already_has_a_claim(): void
+    {
+        [$claimant] = $this->recipientProfile();
+        [$otherRecipient] = $this->recipientProfile();
+        $category = $this->foodCategory();
+        $donor = $this->donorProfile();
+        $claimedPost = $this->foodPost($donor, $category, ['judul' => 'Makanan Sudah Diklaim']);
+
+        $this->claim($claimant, $claimedPost);
+
+        $this->actingAs($otherRecipient->user)
+            ->from(route('recipient.catalog.index'))
+            ->post(route('recipient.claims.store', $claimedPost), ['jumlah_porsi' => 1])
+            ->assertRedirect(route('recipient.catalog.index'))
+            ->assertSessionHasErrors('jumlah_porsi');
+
+        $this->assertDatabaseCount('claims', 1);
+    }
+
+    public function test_recipient_can_see_courier_handover_photo_after_completion(): void
+    {
+        [$recipient] = $this->recipientProfile();
+        $post = $this->foodPost($this->donorProfile(), $this->foodCategory());
+        $claim = $this->claim($recipient, $post, [
+            'status' => 'completed',
+            'metode_pengambilan' => Claim::METHOD_KURIR_ONLINE,
+            'approved_at' => now()->subHour(),
+            'completed_at' => now(),
+        ]);
+        CourierDetail::create([
+            'claim_id' => $claim->id,
+            'platform' => 'Gojek',
+            'nama_pengemudi' => 'Budi Santoso',
+            'no_kendaraan' => 'D 1234 ABC',
+            'kode_verifikasi_kurir' => 'GJ-48213',
+            'foto_bukti' => 'seed/placeholder.webp',
+            'foto_serah_terima' => 'courier_handovers/kurir.jpg',
+        ]);
+
+        $this->actingAs($recipient->user)
+            ->get(route('recipient.claims.index'))
+            ->assertOk()
+            ->assertSee('Foto serah terima kurir:', false)
+            ->assertSee('storage/courier_handovers/kurir.jpg', false);
     }
 
     public function test_claim_seeder_is_idempotent_and_covers_every_demo_status(): void

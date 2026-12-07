@@ -1,4 +1,4 @@
-<x-guest-layout width="lg">
+<x-guest-layout width="lg" title="Lengkapi Dokumen">
     <div class="mb-6">
         <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             Verifikasi Akun

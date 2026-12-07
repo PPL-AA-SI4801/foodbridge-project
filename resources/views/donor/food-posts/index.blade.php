@@ -43,7 +43,6 @@
                         <thead class="bg-muted">
                             <tr class="text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                                 <th class="px-6 py-3">{{ __('Makanan') }}</th>
-                                <th class="px-6 py-3">{{ __('Kategori') }}</th>
                                 <th class="px-6 py-3">{{ __('Porsi') }}</th>
                                 <th class="px-6 py-3">{{ __('Batas Konsumsi') }}</th>
                                 <th class="px-6 py-3">{{ __('Status') }}</th>
@@ -66,11 +65,11 @@
                                             </div>
                                             <div class="min-w-0">
                                                 <p class="font-medium text-foreground">{{ $foodPost->judul }}</p>
-                                                <p class="mt-1 max-w-xs truncate text-xs text-muted-foreground">{{ $foodPost->alamat }}</p>
+                                                <p class="mt-1 truncate text-xs text-muted-foreground">{{ $foodPost->category?->nama_kategori ?? 'Tanpa kategori' }}</p>
+                                                <p class="mt-0.5 max-w-xs truncate text-xs text-muted-foreground">{{ $foodPost->alamat }}</p>
                                             </div>
                                         </div>
                                     </td>
-                                    <td class="px-6 py-4 text-muted-foreground">{{ $foodPost->category?->nama_kategori }}</td>
                                     <td class="px-6 py-4 text-muted-foreground">
                                         <span class="font-medium text-foreground">{{ $foodPost->sisa_porsi }}</span>
                                         {{ __('dari') }} {{ $foodPost->jumlah_porsi }}

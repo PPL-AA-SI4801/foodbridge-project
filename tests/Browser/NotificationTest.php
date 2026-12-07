@@ -13,14 +13,12 @@ use App\Models\InAppNotification;
 use App\Models\RecipientProfile;
 use App\Models\User;
 use App\Models\VerificationDocument;
-use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 class NotificationTest extends DuskTestCase
 {
-    use DatabaseTruncation;
-
     /**
      * TS-1: Penerima mengajukan klaim → Donor mendapat notifikasi dan membukanya.
      */
@@ -32,8 +30,7 @@ class NotificationTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($recipientUser, $post) {
             $browser->loginAs($recipientUser)
-                ->visit('/penerima/katalog')
-                ->assertSee($post->judul)
+                ->visit('/penerima/katalog?q='.urlencode($post->judul))
                 ->click("@claim-toggle-{$post->id}")
                 ->type("#jumlah_porsi_{$post->id}", '2')
                 ->click("@claim-submit-{$post->id}")
@@ -129,7 +126,8 @@ class NotificationTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($admin, $applicant, &$notification) {
             // Admin masuk lewat form login lalu menyetujui pendaftaran.
-            $browser->visit('/login')
+            $browser->logout()
+                ->visit('/login')
                 ->type('@login-email', $admin->email)
                 ->type('@login-password', 'password')
                 ->press('@login-submit')
@@ -185,22 +183,13 @@ class NotificationTest extends DuskTestCase
         $this->assertFalse($notificationB->fresh()->is_read);
     }
 
-    /**
-     * Akun dummy sesuai database seeder (password: password).
-     * Dibuat ulang bila belum ada agar test jalan di DB Dusk yang kosong.
-     */
     private function dummyAdmin(): User
     {
-        return User::updateOrCreate(
-            ['email' => 'admin@foodbridge.test'],
-            [
-                'nama' => 'Administrator',
-                'password' => bcrypt('password'),
-                'no_hp' => '081200000003',
-                'role' => Role::Administrator,
-                'status_akun' => 'aktif',
-            ],
-        );
+        return User::factory()->create([
+            'nama' => 'Administrator '.strtolower(Str::random(8)),
+            'role' => Role::Administrator,
+            'status_akun' => 'aktif',
+        ]);
     }
 
     /**
@@ -208,29 +197,21 @@ class NotificationTest extends DuskTestCase
      */
     private function donorWithProfile(): array
     {
-        $user = User::updateOrCreate(
-            ['email' => 'donor@foodbridge.test'],
-            [
-                'nama' => 'Donor Demo',
-                'password' => bcrypt('password'),
-                'no_hp' => '081200000001',
-                'role' => Role::Donor,
-                'status_akun' => 'aktif',
-            ],
-        );
+        $user = User::factory()->create([
+            'nama' => 'Donor Notifikasi '.strtolower(Str::random(8)),
+            'role' => Role::Donor,
+            'status_akun' => 'aktif',
+        ]);
 
-        $profile = $user->donorProfile()->firstOrCreate(
-            ['user_id' => $user->id],
-            [
-                'nama_usaha' => 'Toko Donor Demo',
-                'jenis_usaha' => 'Restoran',
-                'alamat' => 'Jl. Donor No. 1, Bandung',
-                'lat' => -6.2,
-                'lng' => 106.8,
-            ],
-        );
+        $profile = $user->donorProfile()->create([
+            'nama_usaha' => 'Toko Notifikasi '.strtolower(Str::random(8)),
+            'jenis_usaha' => 'Restoran',
+            'alamat' => 'Jl. Donor No. 1, Bandung',
+            'lat' => -6.2,
+            'lng' => 106.8,
+        ]);
 
-        return [$user->fresh(), $profile];
+        return [$user, $profile];
     }
 
     /**
@@ -238,29 +219,21 @@ class NotificationTest extends DuskTestCase
      */
     private function recipientWithProfile(): array
     {
-        $user = User::updateOrCreate(
-            ['email' => 'penerima@foodbridge.test'],
-            [
-                'nama' => 'Penerima Demo',
-                'password' => bcrypt('password'),
-                'no_hp' => '081200000002',
-                'role' => Role::Penerima,
-                'status_akun' => 'aktif',
-            ],
-        );
+        $user = User::factory()->create([
+            'nama' => 'Penerima Notifikasi '.strtolower(Str::random(8)),
+            'role' => Role::Penerima,
+            'status_akun' => 'aktif',
+        ]);
 
-        $profile = $user->recipientProfile()->firstOrCreate(
-            ['user_id' => $user->id],
-            [
-                'nama_lembaga' => 'Panti Penerima Demo',
-                'jenis_lembaga' => 'Panti Asuhan',
-                'alamat' => 'Jl. Penerima No. 2, Bandung',
-                'lat' => -6.21,
-                'lng' => 106.81,
-            ],
-        );
+        $profile = $user->recipientProfile()->create([
+            'nama_lembaga' => 'Panti Notifikasi '.strtolower(Str::random(8)),
+            'jenis_lembaga' => 'Panti Asuhan',
+            'alamat' => 'Jl. Penerima No. 2, Bandung',
+            'lat' => -6.21,
+            'lng' => 106.81,
+        ]);
 
-        return [$user->fresh(), $profile];
+        return [$user, $profile];
     }
 
     private function dummyDonor(): User
@@ -268,7 +241,7 @@ class NotificationTest extends DuskTestCase
         return $this->donorWithProfile()[0];
     }
 
-    private function foodPostFor($donorProfile): FoodPost
+    private function foodPostFor(DonorProfile $donorProfile): FoodPost
     {
         $category = FoodCategory::create([
             'nama_kategori' => 'Kategori Notifikasi '.uniqid(),
@@ -290,7 +263,7 @@ class NotificationTest extends DuskTestCase
         ]);
     }
 
-    private function claimFor(FoodPost $post, $recipientProfile): Claim
+    private function claimFor(FoodPost $post, RecipientProfile $recipientProfile): Claim
     {
         return Claim::create([
             'post_id' => $post->id,

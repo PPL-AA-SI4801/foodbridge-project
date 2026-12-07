@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Recipient;
 
+use App\Enums\FoodPostStatus;
 use App\Enums\NotificationType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Recipient\ChoosePickupMethodRequest;
@@ -76,8 +77,16 @@ class ClaimController extends Controller
             return back()->withErrors(['jumlah_porsi' => 'Makanan sudah habis.']);
         }
 
+        if ($foodPost->status !== FoodPostStatus::Tersedia) {
+            return back()->withErrors(['jumlah_porsi' => 'Makanan ini tidak tersedia untuk diklaim.']);
+        }
+
         if ($foodPost->batas_konsumsi && Carbon::parse($foodPost->batas_konsumsi)->isPast()) {
             return back()->withErrors(['jumlah_porsi' => 'Makanan sudah kedaluwarsa dan tidak dapat diklaim.']);
+        }
+
+        if ($foodPost->claims()->exists()) {
+            return back()->withErrors(['jumlah_porsi' => 'Makanan ini sudah memiliki klaim.']);
         }
 
         $request->validate([
@@ -90,14 +99,17 @@ class ClaimController extends Controller
         ]);
 
         if ($claimService->quotaSummary($recipientId)['exhausted']) {
-            $limit = RecipientClaimService::DAILY_CLAIM_LIMIT;
+            $limit = $claimService->limitFor($recipientId);
 
             return back()->withErrors(['jumlah_porsi' => "Kuota klaim harian Anda sudah habis ({$limit}/{$limit})."]);
         }
 
         $existingClaim = Claim::where('recipient_id', $recipientId)
             ->where('post_id', $foodPost->id)
-            ->whereIn('status', ['pending', 'approved'])
+            ->whereIn('status', array_merge(
+                ClaimStatus::GROUPS['menunggu'],
+                ClaimStatus::GROUPS['disetujui'],
+            ))
             ->first();
 
         if ($existingClaim) {

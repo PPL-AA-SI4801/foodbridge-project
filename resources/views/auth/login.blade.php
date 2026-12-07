@@ -1,4 +1,4 @@
-<x-guest-layout>
+<x-guest-layout title="Masuk">
     <div class="mb-8">
         <h1 class="text-2xl font-semibold tracking-tight text-foreground">{{ __('Selamat datang kembali') }}</h1>
         <p class="mt-1.5 text-sm text-muted-foreground">

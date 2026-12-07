@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\DemoLoginController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerificationStatusController;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,12 @@ Route::middleware('guest')->group(function () {
         ->name('login');
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
+
+    if (app()->environment(['local', 'testing'])) {
+        Route::post('login/demo', [DemoLoginController::class, 'store'])
+            ->middleware('throttle:10,1')
+            ->name('login.demo');
+    }
 
     Route::get('verifikasi/status', [VerificationStatusController::class, 'status'])
         ->middleware('throttle:60,1')

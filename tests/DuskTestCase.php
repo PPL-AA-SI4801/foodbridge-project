@@ -8,17 +8,37 @@ use Facebook\WebDriver\Remote\RemoteWebDriver;
 use Illuminate\Support\Collection;
 use Laravel\Dusk\TestCase as BaseTestCase;
 use PHPUnit\Framework\Attributes\BeforeClass;
+use RuntimeException;
 
 abstract class DuskTestCase extends BaseTestCase
 {
+    private const ISOLATED_DATABASE = 'foodbridge_dusk';
+
     /**
      * Prepare for Dusk test execution.
      */
     #[BeforeClass]
     public static function prepare(): void
     {
+        static::assertIsolatedDatabase();
+
         if (! static::runningInSail()) {
             static::startChromeDriver(['--port=9515']);
+        }
+    }
+
+    /**
+     * Refuse to run browser tests against development or production data.
+     */
+    protected static function assertIsolatedDatabase(): void
+    {
+        $connection = env('DB_CONNECTION');
+        $database = env('DB_DATABASE');
+
+        if ($connection !== 'mysql' || $database !== self::ISOLATED_DATABASE) {
+            throw new RuntimeException(
+                'Dusk tests must use mysql/'.self::ISOLATED_DATABASE.', got '.$connection.'/'.$database.'.',
+            );
         }
     }
 

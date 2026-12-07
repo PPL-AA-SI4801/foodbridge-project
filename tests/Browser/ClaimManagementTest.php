@@ -10,6 +10,7 @@ use App\Models\Claim;
 use App\Models\FoodCategory;
 use App\Models\FoodPost;
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
@@ -159,7 +160,7 @@ class ClaimManagementTest extends DuskTestCase
     private function createFoodPost($donorProfile, $category, array $overrides = []): FoodPost
     {
         return FoodPost::create(array_merge([
-            'judul' => 'Nasi Kotak Donasi ' . Str::random(6),
+            'judul' => 'Nasi Kotak Donasi '.Str::random(6),
             'deskripsi' => 'Makanan untuk uji klaim',
             'foto' => 'food-posts/sample.jpg',
             'jumlah_porsi' => 20,
@@ -304,10 +305,11 @@ class ClaimManagementTest extends DuskTestCase
             $foodPost = $this->createFoodPost($donorProfile, $category, ['judul' => "Post Klaim Keempat {$tag}"]);
             $before = Claim::where('recipient_id', $recipientProfile->id)->count();
 
-            $this->claimViaUi($browser, $foodPost, 2);
-            $browser->press('Ajukan Klaim')
-                ->waitForText('Kuota klaim harian Anda sudah habis (3/3).')
-                ->assertPathIs('/penerima/katalog');
+            $browser->visit('/penerima/katalog?q='.urlencode($foodPost->judul))
+                ->waitForText($foodPost->judul)
+                ->assertSee('Kuota harian', true)
+                ->assertSee('Kuota habis', true)
+                ->assertMissing('button[aria-controls="claim-form-'.$foodPost->id.'"]');
 
             $this->assertSame($before, Claim::where('recipient_id', $recipientProfile->id)->count());
         });
@@ -358,7 +360,7 @@ class ClaimManagementTest extends DuskTestCase
                 ->assertPathIs('/penerima/katalog');
         });
 
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $this->actingAs($recipientUser);
 
         $beforeClaims = Claim::where('recipient_id', $recipientProfile->id)->count();
@@ -389,7 +391,7 @@ class ClaimManagementTest extends DuskTestCase
         [$recipientUser, $recipientProfile] = $this->createVerifiedRecipient();
 
         // 1. Siapkan akun Penerima terverifikasi dan postingan makanan yang telah melewati batas konsumsi
-        $expiredTitle = 'Kedaluwarsa ' . Str::random(6);
+        $expiredTitle = 'Kedaluwarsa '.Str::random(6);
         $foodPost = $this->createFoodPost($donorProfile, $category, [
             'judul' => $expiredTitle,
             'batas_konsumsi' => now()->subHour(),
@@ -404,7 +406,7 @@ class ClaimManagementTest extends DuskTestCase
         });
 
         // 2. Login sebagai Penerima, lalu kirimkan request klaim sebanyak 2 porsi
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $this->actingAs($recipientUser);
 
         // 3-4. Sistem menolak klaim dan mengembalikan pesan kesalahan: 'Makanan sudah kedaluwarsa dan tidak dapat diklaim.'
@@ -433,7 +435,7 @@ class ClaimManagementTest extends DuskTestCase
         [$recipientUser, $recipientProfile] = $this->createVerifiedRecipient();
 
         // 1. Siapkan postingan makanan yang berstatus habis (sisa_porsi = 0)
-        $emptyTitle = 'Habis ' . Str::random(6);
+        $emptyTitle = 'Habis '.Str::random(6);
         $foodPost = $this->createFoodPost($donorProfile, $category, [
             'judul' => $emptyTitle,
             'sisa_porsi' => 0,
@@ -448,7 +450,7 @@ class ClaimManagementTest extends DuskTestCase
         });
 
         // 4-5. Menggunakan akun Penerima yang sama: kirim request langsung ke endpoint -> ditolak dengan 'Makanan sudah habis.'
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $this->actingAs($recipientUser);
 
         $response = $this->post(route('recipient.claims.store', $foodPost), [
@@ -539,7 +541,7 @@ class ClaimManagementTest extends DuskTestCase
                 ->assertSee('403');
         });
 
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
 
         // 1. Aktor Donor mencoba akses endpoint klaim penerima -> 403 Forbidden
         $this->actingAs($donorUser);
@@ -577,7 +579,7 @@ class ClaimManagementTest extends DuskTestCase
                 ->assertPathIs('/login');
         });
 
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
 
         $response = $this->post(route('recipient.claims.store', $foodPost), [
             'jumlah_porsi' => 2,
@@ -614,10 +616,10 @@ class ClaimManagementTest extends DuskTestCase
 
             $before = Claim::where('recipient_id', $recipientProfile->id)->count();
 
-            $this->claimViaUi($browser, $foodPost, 3);
-            $browser->press('Ajukan Klaim')
-                ->waitForText('Anda sudah mengajukan klaim untuk makanan ini.')
-                ->assertPathIs('/penerima/katalog');
+            $browser->visit('/penerima/katalog?q='.urlencode($foodPost->judul))
+                ->pause(1000)
+                ->assertMissing('@food-post-'.$foodPost->id)
+                ->assertMissing('button[aria-controls="claim-form-'.$foodPost->id.'"]');
 
             $this->assertSame($before, Claim::where('recipient_id', $recipientProfile->id)->count());
         });
@@ -643,7 +645,7 @@ class ClaimManagementTest extends DuskTestCase
             $this->assertLessThanOrEqual(2.0, $duration);
         });
 
-        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $this->actingAs($recipientUser);
 
         $startTimeApi = microtime(true);

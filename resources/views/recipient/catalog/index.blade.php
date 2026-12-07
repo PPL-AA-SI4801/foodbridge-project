@@ -1,6 +1,8 @@
 @php
-    $hasActiveFilters = $search !== '' || $selectedCategoryId !== null || ($selectedRadiusKm !== null && $recipientLocation !== null);
-    $selectedCategoryName = $categories->firstWhere('id', $selectedCategoryId)?->nama_kategori;
+    $selectedCategory = $categories->firstWhere('id', $selectedCategoryId);
+    $hasActiveFilters = $search !== ''
+        || $selectedCategoryId !== null
+        || ($selectedRadiusKm !== null && $recipientLocation !== null);
     $resetFiltersUrl = route('recipient.catalog.index');
 @endphp
 
@@ -8,15 +10,16 @@
     title="Katalog Peta Pangan - FoodBridge"
     :recipient="$recipient"
     :daily-claimed-portions="$dailyClaimedPortions"
+    :quota="$quota"
 >
     <div class="mx-auto max-w-[1600px] lg:px-6 lg:py-6">
-        <div class="lg:grid lg:h-[calc(100dvh-7rem)] lg:min-h-[44rem] lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
-            <aside class="flex min-h-0 min-w-0 flex-col border-b border-border bg-card lg:overflow-hidden lg:rounded-3xl lg:border">
-                <div class="border-b border-border p-4 sm:p-5">
+        <div class="flex flex-col lg:grid lg:h-[calc(100dvh-7rem)] lg:min-h-[44rem] lg:grid-cols-2 lg:items-stretch lg:gap-6">
+            <aside class="flex min-h-0 min-w-0 flex-col border-b border-border bg-card lg:order-2 lg:h-full lg:overflow-hidden lg:rounded-3xl lg:border">
+                <div class="border-b border-border p-3 sm:p-4">
                     <div class="flex items-start justify-between gap-4">
                         <div>
                             <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Penerima / Yayasan</p>
-                            <h1 class="mt-1.5 text-2xl font-semibold tracking-tight text-foreground">Katalog Peta Pangan</h1>
+                            <h1 class="mt-1 text-xl font-semibold tracking-tight text-foreground">Katalog Peta Pangan</h1>
                             <p class="mt-1.5 max-w-md text-sm leading-6 text-muted-foreground">
                                 Temukan surplus makanan layak konsumsi di sekitar lembaga Anda.
                             </p>
@@ -27,7 +30,7 @@
                         </span>
                     </div>
 
-                    <form method="GET" action="{{ route('recipient.catalog.index') }}" class="mt-5" x-data="{ filtersOpen: {{ $selectedCategoryId !== null || $selectedRadiusKm !== null ? 'true' : 'false' }} }">
+                    <form method="GET" action="{{ route('recipient.catalog.index') }}" class="mt-3">
                         <div class="relative">
                             <x-icon name="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                             <input
@@ -46,7 +49,7 @@
                             </button>
                         </div>
 
-                        <div class="mt-3 flex items-center justify-between gap-3">
+                        <div class="mt-2 flex items-center justify-between gap-3">
                             <p class="flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground">
                                 <span class="h-2 w-2 shrink-0 rounded-full bg-primary"></span>
                                 <span class="truncate">
@@ -55,35 +58,23 @@
                                 </span>
                             </p>
 
-                            <button
-                                type="button"
-                                x-on:click="filtersOpen = ! filtersOpen"
-                                x-bind:aria-expanded="filtersOpen"
-                                aria-controls="catalog-filters"
-                                @class([
-                                    'inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition',
-                                    'border-primary/20 bg-accent text-primary' => $hasActiveFilters,
-                                    'border-border bg-background text-foreground hover:bg-accent' => ! $hasActiveFilters,
-                                ])
-                            >
-                                <x-icon name="filter" class="h-3.5 w-3.5" />
-                                Filter
-                                @if ($hasActiveFilters)
-                                    <span class="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-                                        {{ ($selectedCategoryId !== null ? 1 : 0) + ($selectedRadiusKm !== null && $recipientLocation !== null ? 1 : 0) }}
-                                    </span>
-                                @endif
-                            </button>
+                            @if ($hasActiveFilters)
+                                <span class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-primary/20 bg-accent px-2.5 py-1.5 text-xs font-medium text-primary">
+                                    <x-icon name="filter" class="h-3.5 w-3.5" />
+                                    Filter aktif
+                                </span>
+                            @endif
                         </div>
 
-                        <div id="catalog-filters" x-cloak x-show="filtersOpen" class="mt-3 rounded-xl border border-border bg-background p-3">
-                            <div class="grid gap-3 sm:grid-cols-2">
+                        <div id="catalog-filters" class="mt-2 rounded-xl border border-border bg-background p-2">
+                            <div class="grid gap-2 sm:grid-cols-2">
                                 <div>
-                                    <label for="category_id" class="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Kategori gizi</label>
+                                    <label for="category_id" class="text-[11px] font-semibold tracking-[0.08em] text-muted-foreground">Jenis Makanan</label>
                                     <select
                                         id="category_id"
                                         name="category_id"
-                                        class="mt-1.5 h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                        dusk="category-filter"
+                                        class="mt-1 h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                                     >
                                         <option value="">Semua kategori</option>
                                         @foreach ($categories as $category)
@@ -92,6 +83,7 @@
                                             </option>
                                         @endforeach
                                     </select>
+
                                 </div>
 
                                 <div>
@@ -99,7 +91,7 @@
                                     <select
                                         id="radius_km"
                                         name="radius_km"
-                                        class="mt-1.5 h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+                                        class="mt-1 h-9 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
                                         @disabled($recipientLocation === null)
                                     >
                                         <option value="">Semua jarak</option>
@@ -119,7 +111,7 @@
                                 </div>
                             </div>
 
-                            <div class="mt-3 flex items-center justify-between gap-3">
+                            <div class="mt-2 flex items-center justify-between gap-3">
                                 @if ($hasActiveFilters)
                                     <a href="{{ $resetFiltersUrl }}" class="text-xs font-medium text-muted-foreground transition hover:text-foreground">Atur ulang</a>
                                 @else
@@ -141,10 +133,10 @@
                                     </span>
                                 @endif
 
-                                @if ($selectedCategoryName !== null)
+                                @if ($selectedCategory)
                                     <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-medium text-foreground">
-                                        <x-icon name="tags" class="h-3 w-3 text-muted-foreground" />
-                                        {{ $selectedCategoryName }}
+                                        <x-icon name="utensils-crossed" class="h-3 w-3 text-muted-foreground" />
+                                        {{ $selectedCategory->nama_kategori }}
                                     </span>
                                 @endif
 
@@ -216,7 +208,9 @@
                         <div class="space-y-3">
                             @foreach ($foodPosts as $foodPost)
                                 <article
-                                    x-data="{ open: false, qty: 1, max: {{ (int) $foodPost->sisa_porsi }}, submitting: false }"
+                                    dusk="food-post-{{ $foodPost->id }}"
+                                    x-data="{ open: false, detailOpen: false, qty: 1, max: {{ (int) $foodPost->sisa_porsi }}, submitting: false }"
+                                    x-on:keydown.escape.window="detailOpen = false"
                                     class="group overflow-hidden rounded-2xl border border-border bg-card p-3 transition duration-200 hover:border-primary/25"
                                 >
                                     <div class="flex gap-3">
@@ -259,10 +253,15 @@
                                             </div>
 
                                             <h2 class="mt-1 line-clamp-2 text-sm font-semibold leading-5 text-foreground">{{ $foodPost->judul }}</h2>
+                                            @if ($foodPost->category)
+                                                <p class="mt-1 text-[11px] font-medium text-primary">{{ $foodPost->category->nama_kategori }}</p>
+                                            @endif
 
-                                            <p class="mt-1 truncate text-[11px] text-muted-foreground">
-                                                {{ $foodPost->category?->nama_kategori ?? 'Kategori umum' }}
-                                            </p>
+                                            @if ($foodPost->lokasi_penjemputan)
+                                                <p class="mt-0.5 truncate text-[11px] text-muted-foreground" title="{{ $foodPost->lokasi_penjemputan }}">
+                                                    Titik jemput: {{ $foodPost->lokasi_penjemputan }}
+                                                </p>
+                                            @endif
 
                                             <div class="mt-2 flex flex-wrap items-center gap-1.5">
                                                 <span class="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-foreground">
@@ -274,7 +273,7 @@
                                                     'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold',
                                                     'bg-secondary/10 text-secondary' => $foodPost->is_urgent,
                                                     'bg-accent text-primary' => ! $foodPost->is_urgent,
-                                                ]) title="Sisa waktu sebelum batas konsumsi">
+                                                ]) title="Batas konsumsi: {{ $foodPost->batas_konsumsi->format('d M Y, H:i') }}">
                                                     <x-icon name="clock" class="h-3 w-3" />
                                                     {{ $foodPost->time_left_short }}
                                                 </span>
@@ -292,15 +291,34 @@
 
                                                 <button
                                                     type="button"
-                                                    dusk="claim-toggle-{{ $foodPost->id }}"
-                                                    x-on:click="open = ! open"
-                                                    x-bind:aria-expanded="open"
-                                                    aria-controls="claim-form-{{ $foodPost->id }}"
-                                                    class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-semibold text-primary-foreground transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-2"
+                                                    data-detail-post="{{ $foodPost->id }}"
+                                                    dusk="detail-toggle-{{ $foodPost->id }}"
+                                                    x-on:click="detailOpen = true"
+                                                    aria-controls="detail-modal-{{ $foodPost->id }}"
+                                                    class="inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                                                 >
-                                                    <x-icon name="clipboard-check" class="h-3 w-3" />
-                                                    <span x-text="open ? 'Tutup' : 'Klaim Porsi'">Klaim Porsi</span>
+                                                    <x-icon name="file-text" class="h-3 w-3" />
+                                                    Detail
                                                 </button>
+
+                                                @if (! $quota['exhausted'])
+                                                    <button
+                                                        type="button"
+                                                        dusk="claim-toggle-{{ $foodPost->id }}"
+                                                        x-on:click="open = ! open"
+                                                        x-bind:aria-expanded="open"
+                                                        aria-controls="claim-form-{{ $foodPost->id }}"
+                                                        class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-semibold text-primary-foreground transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-2"
+                                                    >
+                                                        <x-icon name="clipboard-check" class="h-3 w-3" />
+                                                        <span x-text="open ? 'Tutup' : 'Klaim Porsi'">Klaim Porsi</span>
+                                                    </button>
+                                                @else
+                                                    <span class="inline-flex items-center gap-1.5 rounded-lg bg-muted px-3 py-1.5 text-[11px] font-semibold text-muted-foreground">
+                                                        <x-icon name="clipboard-check" class="h-3 w-3" />
+                                                        Kuota habis
+                                                    </span>
+                                                @endif
                                             </div>
                                         </div>
                                     </div>
@@ -356,19 +374,117 @@
                                             </button>
                                         </div>
 
-                                        <div class="mt-3 flex items-center justify-between gap-3">
+                            <div class="mt-2 flex items-center justify-between gap-3">
                                             <p class="text-[11px] leading-4 text-muted-foreground">Klaim menunggu persetujuan donor.</p>
 
                                             <button
                                                 type="submit"
                                                 dusk="claim-submit-{{ $foodPost->id }}"
                                                 x-bind:disabled="submitting"
+                                                @disabled($quota['exhausted'])
                                                 class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                                             >
                                                 Ajukan Klaim
                                             </button>
                                         </div>
                                     </form>
+
+                                    <div
+                                        id="detail-modal-{{ $foodPost->id }}"
+                                        x-cloak
+                                        x-show="detailOpen"
+                                        x-on:click.self="detailOpen = false"
+                                        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+                                    >
+                                        <div
+                                            role="dialog"
+                                            aria-modal="true"
+                                            aria-labelledby="detail-title-{{ $foodPost->id }}"
+                                            class="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-xl"
+                                        >
+                                            <div class="flex items-start justify-between gap-3">
+                                                <div class="min-w-0">
+                                                    <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-primary">Detail makanan</p>
+                                                    <h3 id="detail-title-{{ $foodPost->id }}" class="mt-1 text-base font-semibold text-foreground">{{ $foodPost->judul }}</h3>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    x-on:click="detailOpen = false"
+                                                    aria-label="Tutup detail"
+                                                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition hover:bg-accent hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                                >
+                                                    <x-icon name="x" class="h-4 w-4" />
+                                                </button>
+                                            </div>
+
+                                            <img
+                                                src="{{ asset('storage/'.$foodPost->foto) }}"
+                                                alt="{{ $foodPost->judul }}"
+                                                class="mt-4 h-44 w-full rounded-xl bg-muted object-cover"
+                                                onerror="this.style.opacity='0'"
+                                            />
+
+                                            <p class="mt-4 text-sm leading-6 text-muted-foreground">{{ $foodPost->deskripsi }}</p>
+
+                                            <dl class="mt-4 space-y-2.5 border-t border-border pt-4 text-sm">
+                                                <div class="flex items-start justify-between gap-4">
+                                                    <dt class="text-muted-foreground">Donatur</dt>
+                                                    <dd class="text-right font-medium text-foreground">{{ $foodPost->donor?->nama_usaha ?? 'Donatur FoodBridge' }}</dd>
+                                                </div>
+                                                <div class="flex items-start justify-between gap-4">
+                                                    <dt class="text-muted-foreground">Jenis Makanan</dt>
+                                                    <dd class="text-right font-medium text-foreground">{{ $foodPost->category?->nama_kategori ?? '—' }}</dd>
+                                                </div>
+                                                <div class="flex items-start justify-between gap-4">
+                                                    <dt class="text-muted-foreground">Porsi</dt>
+                                                    <dd class="text-right font-medium text-foreground">{{ $foodPost->sisa_porsi }} tersedia dari {{ $foodPost->jumlah_porsi }}</dd>
+                                                </div>
+                                                <div class="flex items-start justify-between gap-4">
+                                                    <dt class="text-muted-foreground">Batas konsumsi</dt>
+                                                    <dd class="text-right font-medium text-foreground">{{ $foodPost->batas_konsumsi->format('d M Y, H:i') }}</dd>
+                                                </div>
+                                                @if ($foodPost->distance_km !== null)
+                                                    <div class="flex items-start justify-between gap-4">
+                                                        <dt class="text-muted-foreground">Jarak</dt>
+                                                        <dd class="text-right font-medium text-foreground">{{ number_format($foodPost->distance_km, 1, ',', '.') }} km</dd>
+                                                    </div>
+                                                @endif
+                                                <div class="flex items-start justify-between gap-4">
+                                                    <dt class="text-muted-foreground">Titik jemput</dt>
+                                                    <dd class="max-w-[60%] text-right font-medium text-foreground">{{ $foodPost->lokasi_penjemputan ?: $foodPost->alamat }}</dd>
+                                                </div>
+                                                <div class="flex items-start justify-between gap-4">
+                                                    <dt class="text-muted-foreground">Alamat</dt>
+                                                    <dd class="max-w-[60%] text-right font-medium text-foreground">{{ $foodPost->alamat }}</dd>
+                                                </div>
+                                                @if ($foodPost->catatan_kurir)
+                                                    <div class="flex items-start justify-between gap-4">
+                                                        <dt class="shrink-0 text-muted-foreground">Catatan kurir</dt>
+                                                        <dd class="text-right font-medium text-foreground">{{ $foodPost->catatan_kurir }}</dd>
+                                                    </div>
+                                                @endif
+                                            </dl>
+
+                                            <div class="mt-5 flex flex-wrap justify-end gap-2">
+                                                <button
+                                                    type="button"
+                                                    x-on:click="detailOpen = false"
+                                                    class="rounded-lg border border-border bg-background px-3.5 py-2 text-xs font-semibold text-foreground transition hover:bg-accent focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                                >
+                                                    Tutup
+                                                </button>
+                                                @if (! $quota['exhausted'])
+                                                    <button
+                                                        type="button"
+                                                        x-on:click="detailOpen = false; open = true"
+                                                        class="rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/30"
+                                                    >
+                                                        Klaim Porsi
+                                                    </button>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </div>
                                 </article>
                             @endforeach
                         </div>
@@ -382,7 +498,7 @@
                 @endif
             </aside>
 
-            <section class="relative min-h-[30rem] min-w-0 overflow-hidden border-b border-border bg-muted lg:min-h-0 lg:rounded-3xl lg:border lg:border-border">
+            <section class="relative order-first min-h-[22rem] min-w-0 overflow-hidden border-b border-border bg-muted sm:min-h-[26rem] lg:order-1 lg:h-full lg:min-h-0 lg:rounded-3xl lg:border lg:border-border">
                 <div id="food-catalog-map" class="absolute inset-0 z-0"></div>
 
                 <div class="pointer-events-none absolute inset-x-4 top-4 z-10 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -393,7 +509,7 @@
                             </span>
                             <div>
                                 <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Peta pangan</p>
-                                <p class="text-sm font-semibold text-foreground">{{ $mapPosts->count() }} titik makanan</p>
+                                <p dusk="map-summary" class="text-sm font-semibold text-foreground">{{ $mapPosts->count() }} titik makanan</p>
                             </div>
                         </div>
                         <p class="mt-2 text-[11px] leading-4 text-muted-foreground">
@@ -424,7 +540,7 @@
 
                 @if ($effectiveRadiusKm !== null)
                     <div class="pointer-events-none absolute bottom-4 left-4 z-10">
-                        <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-3 py-1.5 text-[11px] font-medium text-foreground backdrop-blur">
+                        <span dusk="map-radius" class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-3 py-1.5 text-[11px] font-medium text-foreground backdrop-blur">
                             <x-icon name="navigation" class="h-3.5 w-3.5 text-primary" />
                             Radius {{ $effectiveRadiusKm }} km
                         </span>
@@ -586,6 +702,7 @@
             }).addTo(map);
 
             tiles.on('tileerror', function () {
+                loading?.classList.add('hidden');
                 fallback?.classList.remove('hidden');
                 fallback?.classList.add('flex');
             });
@@ -613,9 +730,16 @@
                 meta.className = 'fb-map-popup__meta';
                 stats.className = 'fb-map-popup__stats';
 
-                eyebrow.textContent = post.category || 'Kategori umum';
+                eyebrow.textContent = post.category || 'Makanan tersedia';
                 title.textContent = post.judul;
-                meta.textContent = (post.donor || 'Donatur FoodBridge') + ' · ' + post.alamat;
+                meta.textContent = (post.donor || 'Donatur FoodBridge') + ' · ' + (post.lokasi || post.alamat);
+
+                const detail = document.createElement('p');
+                detail.className = 'fb-map-popup__meta';
+                detail.textContent = [
+                    post.batas_konsumsi ? 'Batas: ' + post.batas_konsumsi : null,
+                    post.catatan ? 'Catatan: ' + post.catatan : null,
+                ].filter(Boolean).join(' · ');
 
                 appendStat(stats, post.porsi + ' porsi', false);
                 appendStat(stats, 'Sisa ' + post.time_left, Boolean(post.is_urgent));
@@ -628,7 +752,7 @@
                     );
                 }
 
-                container.append(eyebrow, title, meta, stats);
+                container.append(eyebrow, title, meta, detail, stats);
 
                 return container;
             }

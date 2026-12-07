@@ -11,19 +11,17 @@ use App\Models\FoodCategory;
 use App\Models\FoodPost;
 use App\Models\RecipientProfile;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 class RecipientClaimsTest extends DuskTestCase
 {
-    use DatabaseTruncation;
-
     public function test_penerima_can_view_daily_quota_and_claim_list(): void
     {
         [$recipientUser, $recipient] = $this->createRecipient();
         $donor = $this->createDonor('Dapur Dusk');
-        $category = FoodCategory::create(['nama_kategori' => 'Karbohidrat']);
+        $category = $this->foodCategory('Karbohidrat');
         $post = $this->createFoodPost($donor, $category, 'Nasi Box Dusk');
 
         $this->createClaim($recipient, $post, [
@@ -49,7 +47,7 @@ class RecipientClaimsTest extends DuskTestCase
         [$recipientUser, $recipient] = $this->createRecipient();
         $donor = $this->createDonor('Dapur Filter');
         $otherDonor = $this->createDonor('Warung Lain');
-        $category = FoodCategory::create(['nama_kategori' => 'Karbohidrat']);
+        $category = $this->foodCategory('Karbohidrat');
 
         $matchingPost = $this->createFoodPost($donor, $category, 'Nasi Ayam Dusk');
         $otherPost = $this->createFoodPost($otherDonor, $category, 'Sup Sayur Dusk');
@@ -73,7 +71,7 @@ class RecipientClaimsTest extends DuskTestCase
     {
         [$recipientUser, $recipient] = $this->createRecipient();
         $donor = $this->createDonor('Dapur Detail');
-        $category = FoodCategory::create(['nama_kategori' => 'Protein']);
+        $category = $this->foodCategory('Protein');
         $post = $this->createFoodPost($donor, $category, 'Ayam Panggang Dusk');
 
         $claim = $this->createClaim($recipient, $post, [
@@ -121,7 +119,7 @@ class RecipientClaimsTest extends DuskTestCase
         ]);
 
         $profile = $user->recipientProfile()->create([
-            'nama_lembaga' => 'Panti Dusk '.fake()->unique()->numerify('###'),
+            'nama_lembaga' => 'Panti Dusk '.Str::random(10),
             'jenis_lembaga' => 'Panti Asuhan',
             'alamat' => 'Jl. Penerima Dusk No. 2, Jakarta',
             'lat' => -6.2,
@@ -139,7 +137,7 @@ class RecipientClaimsTest extends DuskTestCase
         ]);
 
         return $user->donorProfile()->create([
-            'nama_usaha' => $name.' '.fake()->unique()->numerify('###'),
+            'nama_usaha' => $name.' '.Str::random(10),
             'jenis_usaha' => 'Restoran',
             'alamat' => 'Jl. Donor Dusk No. 1, Bandung',
             'lat' => -6.2,
@@ -147,10 +145,15 @@ class RecipientClaimsTest extends DuskTestCase
         ]);
     }
 
+    private function foodCategory(string $name): FoodCategory
+    {
+        return FoodCategory::firstOrCreate(['nama_kategori' => $name]);
+    }
+
     private function createFoodPost(DonorProfile $donor, FoodCategory $category, string $title): FoodPost
     {
         return FoodPost::create([
-            'judul' => $title,
+            'judul' => $title.' '.Str::lower(Str::random(4)),
             'deskripsi' => 'Makanan untuk pengujian Dusk.',
             'foto' => 'seed/placeholder.webp',
             'jumlah_porsi' => 10,

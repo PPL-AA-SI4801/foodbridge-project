@@ -12,6 +12,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class FoodCategory extends Model
 {
     /**
+     * Categories that must always exist for food posts and recipient filters.
+     *
+     * @return array<int, string>
+     */
+    public static function defaultNames(): array
+    {
+        return [
+            'Karbohidrat',
+            'Protein',
+            'Sayuran',
+            'Buah-buahan',
+            'Lemak Sehat',
+            'Minuman',
+        ];
+    }
+
+    /**
      * The food posts grouped under this category.
      */
     public function foodPosts(): HasMany

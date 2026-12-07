@@ -30,6 +30,7 @@ class FoodPostRequest extends FormRequest
                 ? ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048']
                 : ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
             'jumlah_porsi' => ['required', 'integer', 'min:1'],
+            'lokasi_penjemputan' => ['nullable', 'string', 'max:255'],
             'alamat' => ['required', 'string', 'max:255'],
             'catatan_kurir' => ['nullable', 'string', 'max:500'],
             'lat' => ['required', 'numeric', 'between:-90,90'],
@@ -51,12 +52,13 @@ class FoodPostRequest extends FormRequest
             'deskripsi' => 'deskripsi',
             'foto' => 'foto',
             'jumlah_porsi' => 'jumlah porsi',
+            'lokasi_penjemputan' => 'lokasi penjemputan',
             'alamat' => 'alamat',
             'catatan_kurir' => 'catatan kurir',
             'lat' => 'latitude',
             'lng' => 'longitude',
             'batas_konsumsi' => 'batas konsumsi',
-            'category_id' => 'kategori',
+            'category_id' => 'jenis makanan',
         ];
     }
 

@@ -13,6 +13,7 @@ use App\Models\InAppNotification;
 use App\Models\RecipientProfile;
 use App\Models\User;
 use App\Services\ClaimHandoverService;
+use App\Services\ClaimPickupService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
@@ -65,6 +66,28 @@ class ClaimHandoverTest extends TestCase
 
         $this->assertNull($this->handover->ensureCode($courierClaim));
         $this->assertNull($this->handover->ensureCode($pendingClaim));
+    }
+
+    public function test_tc12_01_code_is_issued_when_self_pickup_method_is_saved(): void
+    {
+        [$recipient, $recipientUser] = $this->recipientProfile();
+        [$donor] = $this->donorProfile();
+        $post = $this->foodPost($donor, $this->foodCategory());
+        $claim = $this->claim($recipient, $post, [
+            'status' => 'approved',
+            'approved_at' => now(),
+        ]);
+
+        (new ClaimPickupService)->choosePickupMethod(
+            $claim,
+            ['metode_pengambilan' => Claim::METHOD_AMBIL_SENDIRI],
+            null,
+            $recipientUser
+        );
+
+        $code = $claim->fresh()->kode_verifikasi;
+
+        $this->assertMatchesRegularExpression('/^[0-9]{6}$/', (string) $code);
     }
 
     public function test_tc12_01_code_visible_only_to_recipient_not_to_donor(): void

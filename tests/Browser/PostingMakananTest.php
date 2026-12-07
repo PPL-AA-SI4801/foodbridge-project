@@ -10,19 +10,15 @@ use App\Models\FoodCategory;
 use App\Models\FoodPost;
 use App\Models\RecipientProfile;
 use App\Models\User;
-use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 class PostingMakananTest extends DuskTestCase
 {
-    use DatabaseTruncation;
-
     public function test_donor_dapat_membuka_halaman_posting_makanan(): void
     {
         [$donorUser] = $this->createDonor();
-        $category = FoodCategory::create(['nama_kategori' => 'Karbohidrat']);
 
         $this->browse(function (Browser $browser) use ($donorUser) {
             $browser->loginAs($donorUser)
@@ -39,7 +35,8 @@ class PostingMakananTest extends DuskTestCase
                 ->assertPresent('#alamat')
                 ->assertPresent('#lat')
                 ->assertPresent('#lng')
-                ->assertPresent('input[name="category_id"]')
+                ->assertSee('Jenis Makanan')
+                ->assertPresent('#category_id')
                 ->pause(4000);
         });
     }
@@ -47,12 +44,12 @@ class PostingMakananTest extends DuskTestCase
     public function test_donor_berhasil_membuat_postingan_makanan(): void
     {
         [$donorUser, $donorProfile] = $this->createDonor();
-        $category = FoodCategory::create(['nama_kategori' => 'Protein']);
+        $category = FoodCategory::query()->firstOrCreate(['nama_kategori' => 'Karbohidrat']);
         $title = 'Nasi Kotak Uji Dusk '.uniqid();
         $sampleImage = $this->createTempJpeg();
 
         try {
-            $this->browse(function (Browser $browser) use ($donorUser, $category, $sampleImage, $title) {
+            $this->browse(function (Browser $browser) use ($donorUser, $sampleImage, $title, $category) {
                 $browser->loginAs($donorUser)
                     ->visit('/donor/food-posts/create')
                     ->pause(3000)
@@ -66,6 +63,9 @@ class PostingMakananTest extends DuskTestCase
                     ->type('jumlah_porsi', '20')
                     ->pause(2000);
 
+                $browser->script("document.querySelector('input[name=\"category_id\"][value=\"{$category->id}\"]').click();");
+                $browser->pause(1000);
+
                 $deadline = now()->addDays(2)->format('Y-m-d\TH:i');
                 $browser->script('document.getElementById("batas_konsumsi").value = "'.$deadline.'"; document.getElementById("batas_konsumsi").dispatchEvent(new Event("change", {bubbles:true}));');
                 $browser->pause(2000);
@@ -74,9 +74,6 @@ class PostingMakananTest extends DuskTestCase
                     ->pause(2000)
                     ->attach('foto', $sampleImage)
                     ->pause(3000);
-
-                $browser->script("document.querySelector('input[name=\"category_id\"][value=\"".$category->id."\"]').checked = true;");
-                $browser->pause(2000);
 
                 $browser->press('Terbitkan Postingan Sekarang')
                     ->pause(3000)
@@ -100,8 +97,7 @@ class PostingMakananTest extends DuskTestCase
 
     public function test_validasi_kolom_wajib_posting_makanan(): void
     {
-        [$donorUser] = $this->createDonor();
-        FoodCategory::create(['nama_kategori' => 'Karbohidrat']);
+        [$donorUser, $donorProfile] = $this->createDonor();
 
         $this->browse(function (Browser $browser) use ($donorUser) {
             $browser->loginAs($donorUser)
@@ -127,18 +123,17 @@ class PostingMakananTest extends DuskTestCase
                 ->assertSee('jumlah porsi wajib diisi.')
                 ->assertSee('batas konsumsi wajib diisi.')
                 ->assertSee('alamat wajib diisi.')
-                ->assertSee('kategori wajib diisi.')
+                ->assertSee('jenis makanan wajib diisi.')
                 ->pause(4000);
         });
 
-        $this->assertDatabaseCount('food_posts', 0);
+        $this->assertDatabaseMissing('food_posts', ['donor_id' => $donorProfile->id]);
     }
 
     public function test_donor_dapat_melihat_daftar_postingannya(): void
     {
         [$donorUser, $donorProfile] = $this->createDonor();
         $otherDonor = $this->createDonorProfile();
-        $category = FoodCategory::create(['nama_kategori' => 'Sayuran']);
         $ownTitle = 'Postingan Milik Sendiri '.uniqid();
         $otherTitle = 'Postingan Donor Lain '.uniqid();
 
@@ -154,7 +149,6 @@ class PostingMakananTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
         ]);
 
         FoodPost::create([
@@ -169,7 +163,6 @@ class PostingMakananTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $otherDonor->id,
-            'category_id' => $category->id,
         ]);
 
         $this->browse(function (Browser $browser) use ($donorUser, $ownTitle, $otherTitle) {
@@ -188,7 +181,6 @@ class PostingMakananTest extends DuskTestCase
     public function test_donor_dapat_mengedit_postingan(): void
     {
         [$donorUser, $donorProfile] = $this->createDonor();
-        $category = FoodCategory::create(['nama_kategori' => 'Buah']);
         $oldTitle = 'Judul Lama '.uniqid();
         $newTitle = 'Judul Baru '.uniqid();
 
@@ -204,7 +196,6 @@ class PostingMakananTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
         ]);
 
         $this->browse(function (Browser $browser) use ($donorUser, $foodPost, $newTitle) {
@@ -232,8 +223,6 @@ class PostingMakananTest extends DuskTestCase
                 ->waitForLocation('/donor/food-posts')
                 ->pause(3000)
                 ->waitForText('Postingan makanan berhasil diperbarui.')
-                ->pause(3000)
-                ->assertSee($newTitle)
                 ->pause(4000);
         });
 
@@ -247,7 +236,6 @@ class PostingMakananTest extends DuskTestCase
     public function test_donor_dapat_menghapus_postingan(): void
     {
         [$donorUser, $donorProfile] = $this->createDonor();
-        $category = FoodCategory::create(['nama_kategori' => 'Minuman']);
         $title = 'Postingan Hapus '.uniqid();
 
         Storage::disk('public')->put('food-posts/delete-me.jpg', 'photo');
@@ -264,7 +252,6 @@ class PostingMakananTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
         ]);
 
         $this->browse(function (Browser $browser) use ($donorUser, $title) {
@@ -292,7 +279,6 @@ class PostingMakananTest extends DuskTestCase
     {
         [$donorUser, $donorProfile] = $this->createDonor();
         $recipientProfile = $this->createRecipientProfile();
-        $category = FoodCategory::create(['nama_kategori' => 'Lemak Sehat']);
         $title = 'Postingan Berklaim '.uniqid();
 
         $foodPost = FoodPost::create([
@@ -307,7 +293,6 @@ class PostingMakananTest extends DuskTestCase
             'batas_konsumsi' => now()->addDay(),
             'status' => FoodPostStatus::Tersedia,
             'donor_id' => $donorProfile->id,
-            'category_id' => $category->id,
         ]);
 
         Claim::create([

@@ -17,6 +17,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Recipient\ClaimController as RecipientClaimController;
 use App\Http\Controllers\Recipient\FoodCatalogController;
 use App\Http\Controllers\Recipient\FoodRequestController as RecipientFoodRequestController;
+use App\Http\Controllers\Recipient\ReviewController as RecipientReviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -105,6 +106,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/claims', [RecipientClaimController::class, 'index'])->name('claims.index');
         Route::post('/food-posts/{foodPost}/claims', [RecipientClaimController::class, 'store'])->name('claims.store');
         Route::post('/claims/{claim}/metode-pengambilan', [RecipientClaimController::class, 'storePickupMethod'])->name('claims.pickup-method.store');
+
+        Route::get('/reviews', [RecipientReviewController::class, 'index'])->name('reviews.index');
+        Route::post('/reviews/{claim}/ulasan', [RecipientReviewController::class, 'storeUlasan'])->name('reviews.ulasan.store');
+        Route::post('/reviews/{claim}/laporan', [RecipientReviewController::class, 'storeLaporan'])->name('reviews.laporan.store');
 
         Route::get('/requests', [RecipientFoodRequestController::class, 'index'])->name('requests.index');
         Route::post('/requests', [RecipientFoodRequestController::class, 'store'])->name('requests.store');

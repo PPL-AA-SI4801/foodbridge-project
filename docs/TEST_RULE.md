@@ -7,26 +7,26 @@ Acuan tunggal testing browser (Dusk) FoodBridge. Aturan merge DB-test di `CONTRI
 | Kebutuhan | DB | Config |
 |---|---|---|
 | Dev / asli | `foodbridge` | `.env` (`DB_DATABASE=foodbridge`) |
-| Dusk browser test | `foodbridge_dusk` | `.env.dusk.local:28` (`DB_DATABASE=foodbridge_dusk`) |
+| Dusk browser test | `foodbridge_dusk` | `.env.dusk` (`DB_DATABASE=foodbridge_dusk`), opsional `.env.dusk.local` |
 | Feature/Unit test | sqlite `:memory:` | `phpunit.xml:26-27` |
 
 Larangan: Dusk tidak boleh menunjuk ke `foodbridge` / prod. Semua `insert` Dusk harus masuk `foodbridge_dusk` saja. `php artisan test` tidak menyentuh MySQL sama sekali.
 
 ## 2. Skema dijamin identik
 
-Tidak ada duplikasi skema manual. Kedua DB MySQL dibuat dari 17 migration yang sama di `database/migrations/`. Samakan level server: MySQL versi sama, `charset=utf8mb4`, `collation=utf8mb4_unicode_ci`, engine InnoDB (`config/database.php:56-61`).
+Tidak ada duplikasi skema manual. Kedua DB MySQL dibuat dari migration yang sama di `database/migrations/`. Samakan level server: MySQL versi sama, `charset=utf8mb4`, `collation=utf8mb4_unicode_ci`, engine InnoDB (`config/database.php:56-61`).
 
 Setup sekali:
 
 ```sh
 mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS foodbridge_dusk CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-php artisan migrate --env=dusk.local
-php artisan migrate:status --env=dusk.local
+php artisan migrate --env=dusk
+php artisan migrate:status --env=dusk
 # bandingkan dengan:
 php artisan migrate:status
 ```
 
-Keduanya harus list 17 migration yang sama.
+Keduanya harus list migration yang sama.
 
 ## 3. Data menetap — berlaku untuk semua file Dusk
 
@@ -46,7 +46,7 @@ Harus `OK` (tidak ada yang ketemu).
 
 ```sh
 # terminal 1 — serve dengan env Dusk agar app baca foodbridge_dusk
-php artisan serve --env=dusk.local
+php artisan serve --env=dusk
 
 # terminal 2
 php artisan dusk
@@ -54,6 +54,23 @@ php artisan dusk --filter AuthenticationTest
 php artisan dusk --filter AccountVerificationTest
 php artisan dusk --filter ProfileManagementTest
 ```
+
+Jika `php artisan serve --env=dusk` tidak tersedia di mesin Anda, serving manual dengan
+PHP built-in server juga boleh, selama `APP_ENV=dusk` dan docroot-nya `public/`:
+
+```powershell
+$env:APP_ENV = 'dusk'
+php -S 127.0.0.1:8000 -t public vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+```
+
+`tests/DuskTestCase.php` menolak menjalankan Dusk bila `DB_DATABASE` bukan
+`foodbridge_dusk`. Untuk kredensial lokal yang berbeda, salin `.env.dusk.local.example`
+ke `.env.dusk.local` (gitignored) dan tetap pertahankan `DB_DATABASE=foodbridge_dusk`.
+
+Pastikan aset sudah di-build (`npm run build`) dan tidak ada `public/hot` yang stale.
+Keberadaan `public/hot` membuat `@vite` memakai dev server; bila `npm run dev` tidak
+berjalan, CSS/JS (termasuk Alpine) gagal dimuat dan klik Dusk bisa diam-diam tidak
+berfungsi. Hapus `public/hot` bila tidak menjalankan Vite dev server.
 
 ## 5. Inspeksi data via phpMyAdmin
 
@@ -115,20 +132,33 @@ Catatan storage: upload Dusk masih ke `storage/app/` yang sama dengan dev (tidak
 DB akan membengkak antar run. Reset hanya manual saat dibutuhkan:
 
 ```sh
-php artisan migrate:fresh --env=dusk.local
+php artisan migrate:fresh --env=dusk
 ```
 
 Dilarang menambahkan reset otomatis di dalam test.
+
+Jika artefak Dusk lama masuk ke DB dev (misalnya judul `Postingan Berklaim <hex>` dengan
+`kode_verifikasi = ABC123`), nonaktifkan saja dengan mekanisme yang aman:
+
+```sh
+php artisan foodbridge:cleanup-dusk-test-posts --dry-run
+php artisan foodbridge:cleanup-dusk-test-posts --force
+```
+
+Perintah itu hanya mencocokkan pola artefak Dusk, menandai postingannya sebagai `habis`
+dan `sisa_porsi = 0`; pengguna, klaim, dan transaksi lain tidak dihapus.
 
 ## 9. Troubleshooting
 
 | Gejala | Penyebab | Fix |
 |---|---|---|
-| `foodbridge_dusk` cuma ada `migrations` | `migrate --env=dusk.local` belum jalan, atau `DatabaseMigrations` masih terpasang | Lepas trait, jalankan §2 |
+| `foodbridge_dusk` cuma ada `migrations` | `migrate --env=dusk` belum jalan, atau trait reset masih terpasang | Lepas trait, jalankan §2 |
 | Duplicate email di run ke-2 | Email statis | Terapkan §6 |
 | `TC-3-02` flaky | `assertDontSee` nama generik ketemu data run lama | Pakai nama unik run |
-| Data masuk `foodbridge` | Serve tanpa `--env=dusk.local` | Ulangi §4 |
+| Data masuk `foodbridge` | Serve tanpa `--env=dusk` atau `.env.dusk` dihapus | Ulangi §4 |
 | `php artisan test` gagal MySQL | `phpunit.xml` diubah | Kembalikan ke sqlite `:memory:` |
+| Klik Dusk tidak berefek / Alpine tidak aktif / manifest Vite tidak ketemu | `public/hot` stale atau aset belum di-build | Jalankan `npm run build`; hapus `public/hot` bila tidak ada `npm run dev` |
+| `Makanan sudah kedaluwarsa.` muncul setelah klaim disetujui | Kolom `batas_konsumsi` bertipe `timestamp` dengan `ON UPDATE CURRENT_TIMESTAMP` | Jalankan migration `fix_batas_konsumsi_auto_update_on_food_posts_table` |
 
 ## 10. Cakupan file
 

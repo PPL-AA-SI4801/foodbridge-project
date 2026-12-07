@@ -87,6 +87,7 @@ class FoodPostController extends Controller
                     'foto' => $foto,
                     'jumlah_porsi' => $validated['jumlah_porsi'],
                     'sisa_porsi' => $validated['jumlah_porsi'],
+                    'lokasi_penjemputan' => $this->lokasiPenjemputan($validated, $donor),
                     'alamat' => $validated['alamat'],
                     'catatan_kurir' => $validated['catatan_kurir'] ?? null,
                     'lat' => $validated['lat'],
@@ -213,6 +214,7 @@ class FoodPostController extends Controller
                 'foto' => $newFoto ?? $oldFoto,
                 'jumlah_porsi' => $validated['jumlah_porsi'],
                 'sisa_porsi' => $validated['jumlah_porsi'],
+                'lokasi_penjemputan' => $this->lokasiPenjemputan($validated, $donor),
                 'alamat' => $validated['alamat'],
                 'catatan_kurir' => $validated['catatan_kurir'] ?? null,
                 'lat' => $validated['lat'],
@@ -259,6 +261,18 @@ class FoodPostController extends Controller
         return redirect()
             ->route('donor.food-posts.index')
             ->with('status', 'Postingan makanan berhasil dihapus.');
+    }
+
+    /**
+     * Resolve the pickup point, falling back to the submitted pickup address.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function lokasiPenjemputan(array $validated, DonorProfile $donor): string
+    {
+        $lokasi = trim((string) ($validated['lokasi_penjemputan'] ?? ''));
+
+        return $lokasi !== '' ? $lokasi : (string) ($validated['alamat'] ?? $donor->alamat);
     }
 
     /**
