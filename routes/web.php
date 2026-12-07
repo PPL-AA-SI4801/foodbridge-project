@@ -12,6 +12,7 @@ use App\Http\Controllers\DocumentCompletenessController;
 use App\Http\Controllers\Donor\ClaimController as DonorClaimController;
 use App\Http\Controllers\Donor\FoodPostController;
 use App\Http\Controllers\Donor\RequestBoardController as DonorRequestBoardController;
+use App\Http\Controllers\Donor\ReviewController as DonorReviewController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Recipient\ClaimController as RecipientClaimController;
@@ -135,6 +136,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/requests', [DonorRequestBoardController::class, 'index'])->name('requests.index');
         Route::post('/requests/{foodRequest}/fulfil', [DonorRequestBoardController::class, 'fulfil'])->name('requests.fulfil');
         Route::patch('/requests/{foodRequest}/complete', [DonorRequestBoardController::class, 'complete'])->name('requests.complete');
+
+        Route::get('/reviews', [DonorReviewController::class, 'index'])->name('reviews.index');
+        Route::get('/reviews/{foodReview}', [DonorReviewController::class, 'show'])->name('reviews.show');
     });
 });
 
