@@ -187,7 +187,7 @@ class SharedShellTest extends TestCase
         $this->assertStringNotContainsString('Laporan Makanan', $html);
         $this->assertStringContainsString('Pengguna', $html);
         $this->assertStringContainsString('Klaim', $html);
-        $this->assertStringContainsString('Kategori Gizi', $html);
+        $this->assertStringNotContainsString('Kategori Gizi', $html);
         $this->assertStringNotContainsString('href="#"', $html);
     }
 
