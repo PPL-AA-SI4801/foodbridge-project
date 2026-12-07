@@ -128,6 +128,10 @@ npm install
 npm run build
 ```
 
+> npm 12 only: fresh `npm install` / `npm ci` refuses remote tarballs by default
+> (`EALLOWREMOTE`). Use `npm install --allow-remote=all` instead. npm 10/11
+> need no flag. This does not change any config file.
+
 > Shortcut: `composer setup` runs steps 1–5 in one go (`composer install` → `.env` → `key:generate` → `migrate --force` → `npm install --ignore-scripts` → `npm run build`). It does **not** create the database (Step 3) — do that first. An existing `.env` is never overwritten.
 >
 > Note: no `package-lock.json` is committed, so `npm install` resolves the newest versions matching `package.json` — frontend dependency versions can differ between teammates. Commit the lockfile if you want them identical.
@@ -290,6 +294,7 @@ Then run `php artisan migrate`. Your tables are recreated in MySQL — old SQLit
 | `'php' is not recognized as an internal or external command` (cmd) or `The term 'php' is not recognized as a cmdlet` (PowerShell) | PHP isn't on your PATH. Run commands from Laragon's **Menu → Terminal** or XAMPP's **Shell**, or add PHP's folder (e.g. `C:\xampp\php`) to PATH and open a new terminal. |
 | `'composer' is not recognized as an internal or external command` | Install Composer from [getcomposer.org/download](https://getcomposer.org/download/), then open a **new** terminal. |
 | `npm : The term 'npm' is not recognized as a cmdlet` (PowerShell) or `npm: command not found` (Unix) | Install Node.js 24 or newer from [nodejs.org](https://nodejs.org/), then reopen the terminal. |
+| `EALLOWREMOTE` / `Fetching packages of type "remote" have been disabled` during `npm install` | You are on npm 12, which blocks remote tarballs by default. Re-run with `npm install --allow-remote=all` (or `npm ci --allow-remote=all`). |
 | `concurrently: not found` / `artisan dev` complains that `node_modules` is missing | Frontend dependencies are not installed — run `npm install`. |
 | `Class "PDO" not found` or `could not find driver` during `php artisan migrate` | The `pdo_mysql` extension is off. Uncomment `extension=pdo_mysql` in `php.ini` (Step 1 or 2) and restart Apache/Laragon. |
 | `Call to undefined function mb_strtolower()` | The `mbstring` extension is off. Uncomment `extension=mbstring` in `php.ini` and restart. |
