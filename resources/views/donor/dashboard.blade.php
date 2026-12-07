@@ -11,6 +11,10 @@
     $categoryItems = collect($categoryChartData ?? []);
     $recentItems = collect($recentCompletedClaims ?? []);
     $isFilterActive = (bool) ($hasDateFilter ?? false);
+    $exportQuery = array_filter(
+        request()->only(['start_datetime', 'end_datetime']),
+        fn ($value): bool => is_string($value) && trim($value) !== ''
+    );
 
     $inputClasses = 'mt-1.5 block w-full rounded-lg border border-input bg-white px-3.5 py-2 text-sm text-foreground shadow-xs transition placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
 @endphp
@@ -73,6 +77,15 @@
                     >
                         <x-icon name="package" class="h-4 w-4" />
                         {{ __('Posting Makanan') }}
+                    </a>
+
+                    <a
+                        href="{{ route('donor.export', $exportQuery) }}"
+                        dusk="export-excel-button"
+                        class="inline-flex items-center justify-center gap-1.5 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-accent"
+                    >
+                        <x-icon name="file-text" class="h-4 w-4" />
+                        {{ __('Export Excel') }}
                     </a>
 
                     @if (\Illuminate\Support\Facades\Route::has('donor.claims.index'))

@@ -11,6 +11,10 @@
     $categoryItems = collect($categoryChartData ?? []);
     $recentItems = collect($recentCompletedClaims ?? []);
     $isFilterActive = (bool) ($hasDateFilter ?? false);
+    $exportQuery = array_filter(
+        request()->only(['start_datetime', 'end_datetime']),
+        fn ($value): bool => is_string($value) && trim($value) !== ''
+    );
 
     $inputClasses = 'mt-1.5 block w-full rounded-lg border border-input bg-white px-3.5 py-2 text-sm text-foreground shadow-xs transition placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
 @endphp
@@ -59,6 +63,15 @@
                     Seluruh Periode Penyaluran
                 @endif
             </span>
+
+            <a
+                href="{{ route('admin.export', $exportQuery) }}"
+                dusk="export-excel-button"
+                class="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground transition hover:bg-accent"
+            >
+                <x-icon name="file-text" class="h-4 w-4" />
+                Export Excel
+            </a>
         </div>
     </div>
 

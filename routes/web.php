@@ -33,6 +33,10 @@ Route::middleware('auth')->group(function () {
         ->name('dashboard.donor')
         ->middleware('role:donor');
 
+    Route::get('/donor/export', [DashboardController::class, 'exportDonor'])
+        ->name('donor.export')
+        ->middleware('role:donor');
+
     Route::get('/dashboard/penerima', [DashboardController::class, 'recipient'])
         ->name('dashboard.recipient')
         ->middleware('role:penerima');
@@ -73,6 +77,9 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:administrator')->group(function () {
         Route::get('/dashboard/admin', [AdminDashboardController::class, 'index'])
             ->name('dashboard.admin');
+
+        Route::get('/admin/export', [AdminDashboardController::class, 'export'])
+            ->name('admin.export');
 
         Route::resource('/admin/users', AdminUserController::class)
             ->except(['show'])
