@@ -405,35 +405,58 @@
                                 <x-status-badge :status="$statusKey" />
                             </div>
 
-                            {{-- Aksi --}}
-                            <div class="border-t border-border pt-3 lg:border-t-0 lg:pt-0 lg:text-right">
-                                @if ($statusKey === 'disetujui' && ! $claim->hasPickupMethod())
-                                    <x-button
-                                        size="sm"
-                                        class="w-full lg:mr-3 lg:w-auto"
-                                        x-data
-                                        x-on:click="$dispatch('open-modal', 'claim-detail-{{ $claim->id }}')"
-                                        dusk="claim-detail-{{ $claim->id }}"
-                                    >
-                                        <x-slot:icon>
-                                            <x-icon name="truck" />
-                                        </x-slot:icon>
-                                        Pilih Metode
-                                    </x-button>
-                                @else
-                                    <x-button
-                                        size="sm"
-                                        class="btn-secondary w-full lg:w-auto"
-                                        x-data
-                                        x-on:click="$dispatch('open-modal', 'claim-detail-{{ $claim->id }}')"
-                                        dusk="claim-detail-{{ $claim->id }}"
-                                    >
-                                        <x-slot:icon>
-                                            <x-icon name="eye" />
-                                        </x-slot:icon>
-                                        Detail
-                                    </x-button>
-                                @endif
+                            {{-- Aksi: ikon Detail selalu tampil; ikon Ulasan/Laporkan hanya untuk selesai tanpa feedback --}}
+                            <div class="border-t border-border pt-3 lg:border-t-0 lg:pt-0">
+                                <div class="flex items-center justify-start gap-1.5 lg:justify-end">
+                                    @if ($statusKey === 'selesai' && $claim->foodReview === null && \Illuminate\Support\Facades\Route::has('recipient.reviews.index'))
+                                        <a
+                                            href="{{ route('recipient.reviews.index', ['claim' => $claim->id, 'jenis' => 'ulasan']) }}"
+                                            dusk="row-beri-ulasan-{{ $claim->id }}"
+                                            title="Beri Ulasan"
+                                            aria-label="Beri ulasan untuk klaim ini"
+                                            class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-yellow-400 text-white transition-colors hover:bg-yellow-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        >
+                                            <x-icon name="star" class="h-4 w-4 text-orange-500" />
+                                        </a>
+
+                                        <a
+                                            href="{{ route('recipient.reviews.index', ['claim' => $claim->id, 'jenis' => 'laporan']) }}"
+                                            dusk="row-laporkan-{{ $claim->id }}"
+                                            title="Laporkan"
+                                            aria-label="Laporkan makanan tidak layak pada klaim ini"
+                                            class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-red-600 text-white transition-colors hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        >
+                                            <x-icon name="triangle-alert" class="h-4 w-4" />
+                                        </a>
+                                    @endif
+
+                                    @if ($statusKey === 'disetujui' && ! $claim->hasPickupMethod())
+                                        <x-button
+                                            size="sm"
+                                            class="w-full lg:mr-3 lg:w-auto"
+                                            x-data
+                                            x-on:click="$dispatch('open-modal', 'claim-detail-{{ $claim->id }}')"
+                                            dusk="claim-detail-{{ $claim->id }}"
+                                        >
+                                            <x-slot:icon>
+                                                <x-icon name="truck" />
+                                            </x-slot:icon>
+                                            Pilih Metode
+                                        </x-button>
+                                    @else
+                                        <button
+                                            type="button"
+                                            x-data
+                                            x-on:click="$dispatch('open-modal', 'claim-detail-{{ $claim->id }}')"
+                                            dusk="claim-detail-{{ $claim->id }}"
+                                            title="Detail"
+                                            aria-label="Lihat detail klaim"
+                                            class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-green-600 text-white transition-colors hover:bg-green-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        >
+                                            <x-icon name="eye" class="h-4 w-4" />
+                                        </button>
+                                    @endif
+                                </div>
                             </div>
 
                         {{-- Modal detail klaim --}}
@@ -848,17 +871,19 @@
                                     @if ($statusKey === 'selesai' && $claim->foodReview === null && \Illuminate\Support\Facades\Route::has('recipient.reviews.index'))
                                         <x-button :href="route('recipient.reviews.index', ['claim' => $claim->id, 'jenis' => 'ulasan'])" size="sm" dusk="beri-ulasan-{{ $claim->id }}">
                                             <x-slot:icon>
-                                                <x-icon name="star" />
+                                                <x-icon name="star" class="text-yellow-300" />
                                             </x-slot:icon>
                                             {{ __('Beri Ulasan') }}
                                         </x-button>
 
-                                        <x-button :href="route('recipient.reviews.index', ['claim' => $claim->id, 'jenis' => 'laporan'])" size="sm" class="btn-secondary" dusk="laporkan-{{ $claim->id }}">
-                                            <x-slot:icon>
-                                                <x-icon name="triangle-alert" />
-                                            </x-slot:icon>
+                                        <a
+                                            href="{{ route('recipient.reviews.index', ['claim' => $claim->id, 'jenis' => 'laporan']) }}"
+                                            dusk="laporkan-{{ $claim->id }}"
+                                            class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        >
+                                            <span class="btn__icon" aria-hidden="true"><x-icon name="triangle-alert" class="h-4 w-4" /></span>
                                             {{ __('Laporkan') }}
-                                        </x-button>
+                                        </a>
                                     @endif
                                 </div>
                             </div>
