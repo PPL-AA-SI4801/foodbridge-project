@@ -435,6 +435,57 @@ class ClaimSeeder extends Seeder
                 ]
             );
         }
+
+        // Reports with every handling status for the donor review page.
+        $reportExamples = [
+            [
+                'judul' => 'Nasi Kotak Riwayat 03',
+                'komentar' => 'Makanan yang diterima sudah tidak layak karena berbau asam.',
+                'status_penanganan' => 'menunggu',
+                'tindak_lanjut' => null,
+                'days_ago' => 1,
+            ],
+            [
+                'judul' => 'Nasi Kotak Riwayat 07',
+                'komentar' => 'Sebagian lauk tidak matang sempurna dan kemasan rusak.',
+                'status_penanganan' => 'diproses',
+                'tindak_lanjut' => 'Laporan sedang ditinjau oleh administrator.',
+                'days_ago' => 2,
+            ],
+            [
+                'judul' => 'Nasi Kotak Riwayat 08',
+                'komentar' => 'Makanan basi saat diterima dan tidak dapat dikonsumsi.',
+                'status_penanganan' => 'selesai',
+                'tindak_lanjut' => 'Donatur telah dihubungi dan laporan ditutup.',
+                'days_ago' => 3,
+            ],
+        ];
+
+        if ($demoRecipient) {
+            foreach ($reportExamples as $report) {
+                $claim = Claim::query()
+                    ->where('recipient_id', $demoRecipient->id)
+                    ->whereHas('post', fn ($query) => $query->where('judul', $report['judul']))
+                    ->first();
+
+                if ($claim === null) {
+                    continue;
+                }
+
+                FoodReview::updateOrCreate(
+                    ['claim_id' => $claim->id],
+                    [
+                        'rating' => null,
+                        'komentar' => $report['komentar'],
+                        'jenis_feedback' => 'laporan',
+                        'foto_bukti' => 'seed/placeholder.webp',
+                        'status_penanganan' => $report['status_penanganan'],
+                        'tindak_lanjut' => $report['tindak_lanjut'],
+                        'created_at' => now()->subDays($report['days_ago']),
+                    ]
+                );
+            }
+        }
     }
 
     private function upsertClaim(?FoodPost $post, RecipientProfile $recipient, array $attributes): ?Claim
