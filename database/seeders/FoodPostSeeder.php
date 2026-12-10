@@ -7,6 +7,7 @@ use App\Enums\FoodPostStatus;
 use App\Models\DonorProfile;
 use App\Models\FoodCategory;
 use App\Models\FoodPost;
+use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -26,6 +27,7 @@ class FoodPostSeeder extends Seeder
             ->keyBy(fn ($donor) => $donor->user->email);
 
         $categories = FoodCategory::query()->get()->keyBy('nama_kategori');
+        $admin = User::query()->where('email', 'admin@foodbridge.test')->first();
 
         $posts = [
             [
@@ -92,6 +94,29 @@ class FoodPostSeeder extends Seeder
                 'status' => FoodPostStatus::Tersedia,
                 'days' => 2,
             ],
+            [
+                'donor' => 'donor@foodbridge.test',
+                'judul' => 'Nasi Ayam Box Demo Tarik',
+                'deskripsi' => 'Nasi ayam box siap santap tanpa klaim, disiapkan untuk pengujian penarikan oleh Administrator.',
+                'jumlah_porsi' => 12,
+                'sisa_porsi' => 12,
+                'status' => FoodPostStatus::Tersedia,
+                'category' => 'Karbohidrat',
+                'days' => 2,
+            ],
+            [
+                'donor' => 'donor@foodbridge.test',
+                'judul' => 'Nasi Goreng Ditarik Admin',
+                'deskripsi' => 'Contoh postingan yang telah ditarik oleh Administrator untuk demo PBI-25.',
+                'jumlah_porsi' => 10,
+                'sisa_porsi' => 10,
+                'status' => FoodPostStatus::Ditarik,
+                'category' => 'Karbohidrat',
+                'days' => 2,
+                'alasan_penarikan' => 'Foto tidak sesuai dengan makanan yang dijelaskan.',
+                'ditarik_at' => Carbon::now()->subHours(2),
+                'ditarik_oleh' => $admin?->id,
+            ],
         ];
 
         // Historical posts used by ClaimSeeder to demonstrate a long claim history
@@ -132,6 +157,9 @@ class FoodPostSeeder extends Seeder
                     'status' => $data['status'],
                     'donor_id' => $donor->id,
                     'category_id' => $categories->get($data['category'] ?? 'Karbohidrat')?->id,
+                    'alasan_penarikan' => $data['alasan_penarikan'] ?? null,
+                    'ditarik_at' => $data['ditarik_at'] ?? null,
+                    'ditarik_oleh' => $data['ditarik_oleh'] ?? null,
                 ]
             );
         }

@@ -99,10 +99,12 @@ Route::middleware('auth')->group(function () {
         Route::patch('/admin/requests/{foodRequest}/cancel', [AdminRequestBoardController::class, 'cancel'])->name('admin.requests.cancel');
         Route::delete('/admin/requests/{foodRequest}', [AdminRequestBoardController::class, 'destroy'])->name('admin.requests.destroy');
 
-        Route::resource('/admin/food-posts', AdminFoodPostController::class)
-            ->except(['show'])
-            ->names('admin.food-posts')
-            ->parameters(['food-posts' => 'foodPost']);
+        Route::get('/admin/food-posts', [AdminFoodPostController::class, 'index'])
+            ->name('admin.food-posts.index');
+        Route::get('/admin/food-posts/{foodPost}', [AdminFoodPostController::class, 'show'])
+            ->name('admin.food-posts.show');
+        Route::post('/admin/food-posts/{foodPost}/withdraw', [AdminFoodPostController::class, 'withdraw'])
+            ->name('admin.food-posts.withdraw');
 
         Route::resource('/admin/claims', AdminClaimController::class)
             ->except(['show'])
