@@ -20,6 +20,13 @@ class ClaimManagementTest extends DuskTestCase
 {
     private static int $seq = 0;
 
+    private const DEFAULT_STEP_DELAY_MS = 1500;
+
+    private function stepDelayMs(): int
+    {
+        return max(0, (int) env('DUSK_SLOW_MS', self::DEFAULT_STEP_DELAY_MS));
+    }
+
     /**
      * Menghasilkan email unik untuk setiap eksekusi pengujian
      * agar data tidak bertabrakan pada database persistent.
@@ -56,23 +63,27 @@ class ClaimManagementTest extends DuskTestCase
 
         // 1. Registrasi Akun Penerima Baru via UI
         $browser->visit('/register')
-            ->assertSee('Buat akun');
+            ->assertSee('Buat akun')
+            ->pause($this->stepDelayMs());
         $browser->script("document.querySelector('input[name=\"role\"][value=\"penerima\"]').click();");
         $browser->type('@register-nama', $namaLembaga)
             ->type('@register-email', $email)
             ->type('@register-no-hp', '081234567891')
             ->type('@register-password', $password)
             ->type('@register-password-confirmation', $password)
+            ->pause($this->stepDelayMs())
             ->press('@register-next')
-            ->pause(500)
+            ->pause($this->stepDelayMs())
             ->assertVisible('@register-nama-lembaga')
             ->type('@register-nama-lembaga', $namaLembaga)
             ->type('@register-jenis-lembaga', 'Panti Asuhan')
             ->type('@register-alamat', 'Jl. Penerima No. 2, Jakarta')
             ->select('@register-jenis-dokumen', 'nib')
             ->attach('dokumen', $fixture)
+            ->pause($this->stepDelayMs())
             ->press('@register-submit')
             ->waitForText('Status verifikasi akun')
+            ->pause($this->stepDelayMs())
             ->assertPathIs('/login');
 
         // 2. Verifikasi dan aktifkan akun di DB agar dapat masuk ke dashboard dan katalog
@@ -88,8 +99,10 @@ class ClaimManagementTest extends DuskTestCase
         // 3. Login Akun Baru via form UI
         $browser->type('@login-email', $email)
             ->type('@login-password', $password)
+            ->pause($this->stepDelayMs())
             ->press('@login-submit')
             ->waitForLocation('/dashboard/penerima')
+            ->pause($this->stepDelayMs())
             ->assertPathIs('/dashboard/penerima');
 
         return [$user, $recipientProfile];
@@ -179,10 +192,13 @@ class ClaimManagementTest extends DuskTestCase
     {
         $browser->visit('/penerima/katalog?q='.urlencode($foodPost->judul))
             ->waitForText($foodPost->judul)
+            ->pause($this->stepDelayMs())
             ->assertSee($foodPost->judul)
             ->click('button[aria-controls="claim-form-'.$foodPost->id.'"]')
             ->waitFor('#claim-form-'.$foodPost->id)
-            ->type('#jumlah_porsi_'.$foodPost->id, (string) $qty);
+            ->pause($this->stepDelayMs())
+            ->type('#jumlah_porsi_'.$foodPost->id, (string) $qty)
+            ->pause($this->stepDelayMs());
     }
 
     // ---------------------------------------------------------------------
@@ -200,6 +216,7 @@ class ClaimManagementTest extends DuskTestCase
             $this->claimViaUi($browser, $foodPost, 5);
             $browser->press('Ajukan Klaim')
                 ->waitForText('Klaim berhasil diajukan')
+                ->pause($this->stepDelayMs())
                 ->assertPathIs('/recipient/claims')
                 ->assertSee($foodPost->judul);
 
@@ -228,6 +245,7 @@ class ClaimManagementTest extends DuskTestCase
             $this->claimViaUi($browser, $foodPost, 20);
             $browser->press('Ajukan Klaim')
                 ->waitForText('Klaim berhasil diajukan')
+                ->pause($this->stepDelayMs())
                 ->assertPathIs('/recipient/claims');
 
             $this->assertDatabaseHas('claims', [
@@ -268,7 +286,9 @@ class ClaimManagementTest extends DuskTestCase
             $this->claimViaUi($browser, $foodPost, 3);
             $browser->press('Ajukan Klaim')
                 ->waitForText('Klaim berhasil diajukan')
+                ->pause($this->stepDelayMs())
                 ->visit('/recipient/claims')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Klaim Saya');
 
             $this->assertSame(3, Claim::where('recipient_id', $recipientProfile->id)
@@ -307,6 +327,7 @@ class ClaimManagementTest extends DuskTestCase
 
             $browser->visit('/penerima/katalog?q='.urlencode($foodPost->judul))
                 ->waitForText($foodPost->judul)
+                ->pause($this->stepDelayMs())
                 ->assertSee('Kuota harian', true)
                 ->assertSee('Kuota habis', true)
                 ->assertMissing('button[aria-controls="claim-form-'.$foodPost->id.'"]');
@@ -333,6 +354,7 @@ class ClaimManagementTest extends DuskTestCase
             $this->claimViaUi($browser, $foodPost, 25);
             $browser->script('document.getElementById("claim-form-'.$foodPost->id.'").submit();');
             $browser->waitForText('Jumlah porsi yang diklaim tidak boleh melebihi sisa porsi makanan.')
+                ->pause($this->stepDelayMs())
                 ->assertPathIs('/penerima/katalog');
 
             $this->assertSame($before, Claim::where('recipient_id', $recipientProfile->id)->count());
@@ -356,7 +378,7 @@ class ClaimManagementTest extends DuskTestCase
 
             // Coba submit nilai input tidak valid (0) menggunakan JavaScript di browser UI
             $browser->script('document.getElementById("jumlah_porsi_'.$foodPost->id.'").value = "0"; document.getElementById("claim-form-'.$foodPost->id.'").submit();');
-            $browser->pause(500)
+            $browser->pause($this->stepDelayMs())
                 ->assertPathIs('/penerima/katalog');
         });
 
@@ -402,6 +424,7 @@ class ClaimManagementTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($recipientUser) {
             $browser->loginAs($recipientUser)
                 ->visit('/penerima/katalog')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Katalog Peta Pangan');
         });
 
@@ -446,6 +469,7 @@ class ClaimManagementTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($recipientUser, $foodPost) {
             $browser->loginAs($recipientUser)
                 ->visit('/penerima/katalog')
+                ->pause($this->stepDelayMs())
                 ->assertDontSee($foodPost->judul);
         });
 
@@ -483,30 +507,36 @@ class ClaimManagementTest extends DuskTestCase
 
             // 1. Registrasi Akun Baru via UI (status otomatis menunggu verifikasi)
             $browser->visit('/register')
-                ->assertSee('Buat akun');
+                ->assertSee('Buat akun')
+                ->pause($this->stepDelayMs());
             $browser->script("document.querySelector('input[name=\"role\"][value=\"penerima\"]').click();");
             $browser->type('@register-nama', $namaLembaga)
                 ->type('@register-email', $email)
                 ->type('@register-no-hp', '081234567891')
                 ->type('@register-password', $password)
                 ->type('@register-password-confirmation', $password)
+                ->pause($this->stepDelayMs())
                 ->press('@register-next')
-                ->pause(500)
+                ->pause($this->stepDelayMs())
                 ->assertVisible('@register-nama-lembaga')
                 ->type('@register-nama-lembaga', $namaLembaga)
                 ->type('@register-jenis-lembaga', 'Panti Asuhan')
                 ->type('@register-alamat', 'Jl. Pending No. 3')
                 ->select('@register-jenis-dokumen', 'nib')
                 ->attach('dokumen', $fixture)
+                ->pause($this->stepDelayMs())
                 ->press('@register-submit')
                 ->waitForText('Status verifikasi akun')
+                ->pause($this->stepDelayMs())
                 ->assertPathIs('/login');
 
             // 2. Coba login saat akun masih berstatus menunggu verifikasi
             $browser->type('@login-email', $email)
                 ->type('@login-password', $password)
+                ->pause($this->stepDelayMs())
                 ->press('@login-submit')
                 ->waitForText('Akun Anda sedang menunggu verifikasi administrator.')
+                ->pause($this->stepDelayMs())
                 ->assertPathIs('/login')
                 ->assertSee('menunggu verifikasi');
         });
@@ -533,11 +563,13 @@ class ClaimManagementTest extends DuskTestCase
             // Aktor Donor mencoba akses halaman katalog penerima via browser UI -> 403 Forbidden
             $browser->loginAs($donorUser)
                 ->visit('/penerima/katalog')
+                ->pause($this->stepDelayMs())
                 ->assertSee('403');
 
             // Aktor Admin mencoba akses halaman katalog penerima via browser UI -> 403 Forbidden
             $browser->loginAs($adminUser)
                 ->visit('/penerima/katalog')
+                ->pause($this->stepDelayMs())
                 ->assertSee('403');
         });
 
@@ -576,6 +608,7 @@ class ClaimManagementTest extends DuskTestCase
             $browser->logout()
                 ->visit('/penerima/katalog')
                 ->waitForLocation('/login')
+                ->pause($this->stepDelayMs())
                 ->assertPathIs('/login');
         });
 
@@ -617,7 +650,7 @@ class ClaimManagementTest extends DuskTestCase
             $before = Claim::where('recipient_id', $recipientProfile->id)->count();
 
             $browser->visit('/penerima/katalog?q='.urlencode($foodPost->judul))
-                ->pause(1000)
+                ->pause($this->stepDelayMs())
                 ->assertMissing('@food-post-'.$foodPost->id)
                 ->assertMissing('button[aria-controls="claim-form-'.$foodPost->id.'"]');
 
@@ -641,7 +674,8 @@ class ClaimManagementTest extends DuskTestCase
             $browser->visit('/penerima/katalog');
             $duration = microtime(true) - $startTime;
 
-            $browser->assertSee('Katalog Peta Pangan');
+            $browser->assertSee('Katalog Peta Pangan')
+                ->pause($this->stepDelayMs());
             $this->assertLessThanOrEqual(2.0, $duration);
         });
 

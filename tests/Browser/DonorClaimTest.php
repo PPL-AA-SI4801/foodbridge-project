@@ -21,6 +21,13 @@ class DonorClaimTest extends DuskTestCase
 {
     private static int $seq = 0;
 
+    private const DEFAULT_STEP_DELAY_MS = 1500;
+
+    private function stepDelayMs(): int
+    {
+        return max(0, (int) env('DUSK_SLOW_MS', self::DEFAULT_STEP_DELAY_MS));
+    }
+
     /**
      * Menghasilkan email unik untuk setiap eksekusi pengujian
      * agar data tidak bertabrakan pada database persistent.
@@ -58,21 +65,25 @@ class DonorClaimTest extends DuskTestCase
         // 1. Registrasi Akun Donor Baru via UI
         $browser->visit('/register')
             ->assertSee('Buat akun')
+            ->pause($this->stepDelayMs())
             ->type('@register-nama', $namaUsaha)
             ->type('@register-email', $email)
             ->type('@register-no-hp', '081234567890')
             ->type('@register-password', $password)
             ->type('@register-password-confirmation', $password)
+            ->pause($this->stepDelayMs())
             ->press('@register-next')
-            ->pause(500)
+            ->pause($this->stepDelayMs())
             ->assertVisible('@register-nama-usaha')
             ->type('@register-nama-usaha', $namaUsaha)
             ->type('@register-jenis-usaha', 'Restoran')
             ->type('@register-alamat', 'Jl. Donor No. 1, Jakarta')
             ->select('@register-jenis-dokumen', 'nib')
             ->attach('dokumen', $fixture)
+            ->pause($this->stepDelayMs())
             ->press('@register-submit')
             ->waitForText('Status verifikasi akun')
+            ->pause($this->stepDelayMs())
             ->assertPathIs('/login');
 
         // 2. Verifikasi dan aktifkan akun di DB agar dapat masuk ke dashboard
@@ -88,8 +99,10 @@ class DonorClaimTest extends DuskTestCase
         // 3. Login Akun Donor Baru via form UI
         $browser->type('@login-email', $email)
             ->type('@login-password', $password)
+            ->pause($this->stepDelayMs())
             ->press('@login-submit')
             ->waitForLocation('/dashboard/donor')
+            ->pause($this->stepDelayMs())
             ->assertPathIs('/dashboard/donor');
 
         return [$donorUser, $donorProfile];
@@ -207,9 +220,11 @@ class DonorClaimTest extends DuskTestCase
             $this->createClaim($postB, $recipientProfile, 2, 'pending');
 
             $browser->visit('/donor/claims')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Kelola Klaim Masuk')
                 ->assertSee($postA->judul)
-                ->assertDontSee($postB->judul);
+                ->assertDontSee($postB->judul)
+                ->pause($this->stepDelayMs());
         });
     }
 
@@ -228,12 +243,14 @@ class DonorClaimTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($donorUser, $foodPost, $recipientProfile, $claim) {
             $browser->loginAs($donorUser)
                 ->visit('/donor/claims')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Kelola Klaim Masuk')
                 ->assertSee($foodPost->judul)
                 ->assertSee($recipientProfile->nama_lembaga)
                 ->assertSee('5 porsi')
                 ->press('Setujui')
                 ->waitForText('Klaim berhasil disetujui dan sisa porsi telah diperbarui.')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Klaim berhasil disetujui dan sisa porsi telah diperbarui.');
 
             $claim->refresh();
@@ -263,6 +280,7 @@ class DonorClaimTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($donorUser, $foodPost, $recipientProfile, $claim) {
             $browser->loginAs($donorUser)
                 ->visit('/donor/claims')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Kelola Klaim Masuk')
                 ->assertSee($foodPost->judul)
                 ->assertSee($recipientProfile->nama_lembaga);
@@ -272,6 +290,7 @@ class DonorClaimTest extends DuskTestCase
 
             $browser->press('Tolak')
                 ->waitForText('Klaim berhasil ditolak.')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Klaim berhasil ditolak.');
 
             $claim->refresh();
@@ -301,6 +320,7 @@ class DonorClaimTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($donorBUser, $postA) {
             $browser->loginAs($donorBUser)
                 ->visit('/donor/claims')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Kelola Klaim Masuk')
                 ->assertDontSee($postA->judul);
         });
@@ -342,6 +362,7 @@ class DonorClaimTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($donorUser, $foodPost, $claim) {
             $browser->loginAs($donorUser)
                 ->visit('/donor/claims?status=disetujui')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Kelola Klaim Masuk')
                 ->assertSee($foodPost->judul)
                 ->assertDontSee('@approve-claim-'.$claim->id);
@@ -373,11 +394,13 @@ class DonorClaimTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($donorUser, $foodPost, $claim) {
             $browser->loginAs($donorUser)
                 ->visit('/donor/claims')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Kelola Klaim Masuk')
                 ->assertSee($foodPost->judul)
                 ->assertSee('Melebihi sisa porsi')
                 ->press('@approve-claim-'.$claim->id)
                 ->waitForText('Sisa porsi makanan tidak mencukupi untuk klaim ini.')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Sisa porsi makanan tidak mencukupi untuk klaim ini.');
         });
 
@@ -406,10 +429,12 @@ class DonorClaimTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($donorUser, $foodPost, $claim) {
             $browser->loginAs($donorUser)
                 ->visit('/donor/claims')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Kelola Klaim Masuk')
                 ->assertSee($foodPost->judul)
                 ->press('@approve-claim-'.$claim->id)
                 ->waitForText('Makanan sudah kedaluwarsa.')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Makanan sudah kedaluwarsa.');
         });
 
@@ -434,6 +459,7 @@ class DonorClaimTest extends DuskTestCase
             // Aktor Penerima mencoba akses halaman kelola klaim donor via browser UI -> 403 Forbidden
             $browser->loginAs($recipientUser)
                 ->visit('/donor/claims')
+                ->pause($this->stepDelayMs())
                 ->assertSee('403');
         });
 
@@ -470,6 +496,7 @@ class DonorClaimTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($donorUser) {
             $browser->loginAs($donorUser)
                 ->visit('/donor/claims?claim=999999')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Kelola Klaim Masuk');
         });
 
@@ -497,12 +524,14 @@ class DonorClaimTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($donorUser, $foodPost, $claim1, $claim2) {
             $browser->loginAs($donorUser)
                 ->visit('/donor/claims')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Kelola Klaim Masuk')
                 ->assertSee($foodPost->judul);
 
             // 1. Aksi Setujui pada klaim #1 melalui UI browser
             $browser->press('@approve-claim-'.$claim1->id)
                 ->waitForText('Klaim berhasil disetujui dan sisa porsi telah diperbarui.')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Klaim berhasil disetujui dan sisa porsi telah diperbarui.');
 
             $claim1->refresh();
@@ -515,6 +544,7 @@ class DonorClaimTest extends DuskTestCase
             // Coba eksekusi Setujui pada klaim #2 -> Gagal karena sisa porsi tidak cukup
             $browser->press('@approve-claim-'.$claim2->id)
                 ->waitForText('Sisa porsi makanan tidak mencukupi untuk klaim ini.')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Sisa porsi makanan tidak mencukupi untuk klaim ini.');
 
             $this->assertSame(4, (int) FoodPost::find($foodPost->id)->sisa_porsi);
@@ -523,6 +553,7 @@ class DonorClaimTest extends DuskTestCase
             $browser->script('window.confirm = () => true;');
             $browser->press('@reject-claim-'.$claim2->id)
                 ->waitForText('Klaim berhasil ditolak.')
+                ->pause($this->stepDelayMs())
                 ->assertSee('Klaim berhasil ditolak.');
 
             // Verifikasi status akhir di database: klaim 2 rejected, sisa porsi tetap 4 (tidak pernah negatif)
