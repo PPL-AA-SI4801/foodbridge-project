@@ -3,18 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AccountStatus;
-use App\Enums\NotificationType;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AdminUserRequest;
 use App\Http\Requests\Admin\BlockUserRequest;
-use App\Models\InAppNotification;
 use App\Models\User;
 use App\Services\Admin\UserManagementService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class UserController extends Controller
@@ -131,37 +128,7 @@ class UserController extends Controller
      */
     public function block(BlockUserRequest $request, User $user): RedirectResponse
     {
-        $alasan = $request->validated('alasan');
-
-        $result = DB::transaction(function () use ($user, $alasan): string {
-            $user->refresh();
-
-            if (! $user->hasRole(Role::Donor, Role::Penerima)) {
-                return 'not_blockable';
-            }
-
-            if ($user->status_akun === AccountStatus::Diblokir) {
-                return 'already_blocked';
-            }
-
-            if ($user->status_akun !== AccountStatus::Aktif) {
-                return 'not_active';
-            }
-
-            $user->update(['status_akun' => AccountStatus::Diblokir]);
-
-            InAppNotification::create([
-                'user_id' => $user->id,
-                'judul' => 'Akun Anda Diblokir',
-                'pesan' => sprintf('Akun Anda telah diblokir oleh administrator. Alasan: %s', $alasan),
-                'tipe' => NotificationType::Account->value,
-            ]);
-
-            // End any browser session that belongs to the blocked account immediately.
-            DB::table('sessions')->where('user_id', $user->id)->delete();
-
-            return 'blocked';
-        });
+        $result = $this->users->block($user, $request->validated('alasan'));
 
         if ($result === 'not_blockable') {
             abort(404);
