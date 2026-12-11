@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\FoodPostStatus;
+use App\Support\ClaimStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['judul', 'deskripsi', 'foto', 'jumlah_porsi', 'sisa_porsi', 'lokasi_penjemputan', 'alamat', 'catatan_kurir', 'lat', 'lng', 'batas_konsumsi', 'status', 'donor_id', 'category_id'])]
+#[Fillable(['judul', 'deskripsi', 'foto', 'jumlah_porsi', 'sisa_porsi', 'lokasi_penjemputan', 'alamat', 'catatan_kurir', 'lat', 'lng', 'batas_konsumsi', 'status', 'donor_id', 'category_id', 'alasan_penarikan', 'ditarik_at', 'ditarik_oleh'])]
 #[WithoutTimestamps]
 class FoodPost extends Model
 {
@@ -25,6 +26,7 @@ class FoodPost extends Model
             'lat' => 'float',
             'lng' => 'float',
             'batas_konsumsi' => 'datetime',
+            'ditarik_at' => 'datetime',
             'status' => FoodPostStatus::class,
         ];
     }
@@ -48,12 +50,53 @@ class FoodPost extends Model
     }
 
     /**
-     * Limit the query to posts that have passed their consumption deadline.
+     * Limit the query to posts that have passed their consumption deadline
+     * without overwriting posts that are already expired or withdrawn.
      */
     public function scopeExpired(Builder $query): void
     {
         $query->where('batas_konsumsi', '<=', now())
-            ->where('status', '!=', FoodPostStatus::Kedaluwarsa->value);
+            ->whereNotIn('status', [
+                FoodPostStatus::Kedaluwarsa->value,
+                FoodPostStatus::Ditarik->value,
+            ]);
+    }
+
+    /**
+     * Determine whether this post has been withdrawn by an administrator.
+     */
+    public function isWithdrawn(): bool
+    {
+        return $this->status === FoodPostStatus::Ditarik;
+    }
+
+    /**
+     * Determine whether this post is expired by status or consumption deadline.
+     */
+    public function isExpired(): bool
+    {
+        return $this->status === FoodPostStatus::Kedaluwarsa
+            || ($this->batas_konsumsi !== null && $this->batas_konsumsi->isPast());
+    }
+
+    /**
+     * Determine whether this post already has any approved claim.
+     */
+    public function hasApprovedClaims(): bool
+    {
+        return $this->claims()
+            ->whereIn('status', ClaimStatus::GROUPS['disetujui'])
+            ->exists();
+    }
+
+    /**
+     * Determine whether this post is eligible to be withdrawn by an administrator.
+     */
+    public function canBeWithdrawn(): bool
+    {
+        return $this->status === FoodPostStatus::Tersedia
+            && ! $this->isExpired()
+            && ! $this->hasApprovedClaims();
     }
 
     /**
@@ -70,6 +113,14 @@ class FoodPost extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(FoodCategory::class, 'category_id');
+    }
+
+    /**
+     * The administrator who withdrew this post, if any.
+     */
+    public function withdrawnBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'ditarik_oleh');
     }
 
     /**

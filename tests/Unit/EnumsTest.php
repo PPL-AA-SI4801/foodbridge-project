@@ -38,7 +38,7 @@ class EnumsTest extends TestCase
     public function test_food_post_status_values_match_the_documented_erd_vocabulary(): void
     {
         $this->assertSame(
-            ['tersedia', 'habis', 'kedaluwarsa'],
+            ['tersedia', 'habis', 'kedaluwarsa', 'ditarik'],
             array_column(FoodPostStatus::cases(), 'value'),
         );
     }
