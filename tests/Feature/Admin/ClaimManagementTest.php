@@ -34,6 +34,7 @@ class ClaimManagementTest extends TestCase
         foreach ([$this->activeUser(Role::Donor), $this->activeUser(Role::Penerima)] as $actor) {
             $this->actingAs($actor)->get(route('admin.claims.index'))->assertForbidden();
             $this->actingAs($actor)->get(route('admin.claims.create'))->assertForbidden();
+            $this->actingAs($actor)->get(route('admin.claims.show', $claim))->assertForbidden();
             $this->actingAs($actor)->post(route('admin.claims.store'), [
                 'recipient_id' => $recipientProfile->id,
                 'post_id' => $post->id,
@@ -307,6 +308,82 @@ class ClaimManagementTest extends TestCase
         $this->assertDatabaseMissing('courier_details', ['claim_id' => $claim->id]);
         $this->assertDatabaseMissing('food_reviews', ['claim_id' => $claim->id]);
         $this->assertSame(5, $post->fresh()->sisa_porsi);
+    }
+
+    public function test_administrator_can_view_claim_detail_with_courier_and_review(): void
+    {
+        $admin = $this->activeUser(Role::Administrator);
+        $post = $this->foodPost($this->donorProfile(['nama_usaha' => 'Dapur Detail']), ['judul' => 'Nasi Detail']);
+        $recipient = $this->recipientProfile(['nama_lembaga' => 'Panti Detail']);
+        $claim = $this->claim($post, $recipient, [
+            'status' => 'completed',
+            'jumlah_porsi' => 4,
+            'metode_pengambilan' => Claim::METHOD_KURIR_ONLINE,
+            'kode_verifikasi' => '482915',
+            'approved_at' => now()->subHours(2),
+            'completed_at' => now()->subHour(),
+        ]);
+
+        CourierDetail::create([
+            'claim_id' => $claim->id,
+            'platform' => CourierDetail::PLATFORM_GOJEK,
+            'nama_pengemudi' => 'Budi Pengemudi',
+            'no_kendaraan' => 'D 4321 XY',
+            'kode_verifikasi_kurir' => 'GJK-778',
+            'foto_bukti' => 'seed/placeholder.webp',
+        ]);
+
+        FoodReview::create([
+            'claim_id' => $claim->id,
+            'rating' => 2,
+            'komentar' => 'Nasi sudah basi saat diterima',
+            'jenis_feedback' => 'laporan',
+            'status_penanganan' => 'menunggu_penanganan',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.claims.show', $claim))
+            ->assertOk()
+            ->assertSee('Detail Klaim #'.$claim->id)
+            ->assertSee('Nasi Detail')
+            ->assertSee('Dapur Detail')
+            ->assertSee('Panti Detail')
+            ->assertSee('Kurir Online')
+            ->assertSee('Budi Pengemudi')
+            ->assertSee('D 4321 XY')
+            ->assertSee('GJK-778')
+            ->assertSee('Laporan makanan tidak layak')
+            ->assertSee('Nasi sudah basi saat diterima')
+            ->assertSee('Sudah dibuat')
+            ->assertDontSee('482915')
+            ->assertDontSee('Hapus Klaim')
+            ->assertDontSee('Ubah Klaim');
+    }
+
+    public function test_pending_claim_detail_offers_edit_and_delete_actions(): void
+    {
+        $admin = $this->activeUser(Role::Administrator);
+        $claim = $this->claim($this->foodPost($this->donorProfile()), $this->recipientProfile());
+
+        $this->actingAs($admin)
+            ->get(route('admin.claims.show', $claim))
+            ->assertOk()
+            ->assertSee('Belum dipilih')
+            ->assertSee('Belum dibuat')
+            ->assertSee('Ubah Klaim')
+            ->assertSee('Hapus Klaim')
+            ->assertSee(route('admin.claims.edit', $claim), false);
+    }
+
+    public function test_claim_index_links_to_claim_detail(): void
+    {
+        $admin = $this->activeUser(Role::Administrator);
+        $claim = $this->claim($this->foodPost($this->donorProfile()), $this->recipientProfile());
+
+        $this->actingAs($admin)
+            ->get(route('admin.claims.index'))
+            ->assertOk()
+            ->assertSee(route('admin.claims.show', $claim), false);
     }
 
     private function activeUser(Role $role, ?string $name = null): User

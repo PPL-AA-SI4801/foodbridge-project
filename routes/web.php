@@ -107,7 +107,6 @@ Route::middleware('auth')->group(function () {
             ->name('admin.food-posts.withdraw');
 
         Route::resource('/admin/claims', AdminClaimController::class)
-            ->except(['show'])
             ->names('admin.claims')
             ->parameters(['claims' => 'claim']);
     });
