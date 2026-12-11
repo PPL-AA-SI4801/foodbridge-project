@@ -98,7 +98,6 @@ Route::middleware('auth')->group(function () {
             ->parameters(['food-posts' => 'foodPost']);
 
         Route::resource('/admin/claims', AdminClaimController::class)
-            ->except(['show'])
             ->names('admin.claims')
             ->parameters(['claims' => 'claim']);
 

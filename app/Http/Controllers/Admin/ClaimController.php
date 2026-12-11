@@ -84,6 +84,19 @@ class ClaimController extends Controller
     }
 
     /**
+     * Display the full record of a claim, including handover and feedback data.
+     */
+    public function show(Claim $claim): View
+    {
+        $claim->load(['post.donor.user', 'post.category', 'recipient.user', 'courierDetail', 'foodReview']);
+
+        return view('admin.claims.show', [
+            'claim' => $claim,
+            'pendingVerifications' => User::query()->pendingVerification()->count(),
+        ]);
+    }
+
+    /**
      * Show the form for editing a claim.
      */
     public function edit(Claim $claim): View
