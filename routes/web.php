@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ClaimController as AdminClaimController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FoodPostController as AdminFoodPostController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\RequestBoardController as AdminRequestBoardController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\VerificationController;
@@ -110,6 +111,10 @@ Route::middleware('auth')->group(function () {
             ->except(['show'])
             ->names('admin.claims')
             ->parameters(['claims' => 'claim']);
+
+        Route::get('/admin/reports', [AdminReportController::class, 'index'])->name('admin.reports.index');
+        Route::get('/admin/reports/{report}', [AdminReportController::class, 'show'])->name('admin.reports.show');
+        Route::patch('/admin/reports/{report}', [AdminReportController::class, 'update'])->name('admin.reports.update');
     });
 
     Route::middleware(['auth', 'verified', 'role:penerima'])->prefix('recipient')->name('recipient.')->group(function () {
