@@ -1,7 +1,12 @@
 {{-- Sidebar admin: menu, grup manajemen data, profil, dan logout. --}}
-@props(['pendingVerifications' => 0])
+@props(['pendingVerifications' => 0, 'pendingReports' => null])
 
 @php
+    $pendingReports ??= \App\Models\FoodReview::query()
+        ->where('jenis_feedback', \App\Services\ClaimFeedbackService::JENIS_LAPORAN)
+        ->where('status_penanganan', \App\Support\ReportStatus::MENUNGGU)
+        ->count();
+
     $navItems = [
         [
             'label' => 'Dashboard',
@@ -21,6 +26,7 @@
             'icon' => 'triangle-alert',
             'route' => 'admin.reports.index',
             'active' => request()->routeIs('admin.reports.*'),
+            'badge' => $pendingReports,
         ],
         [
             'label' => 'Request Board',

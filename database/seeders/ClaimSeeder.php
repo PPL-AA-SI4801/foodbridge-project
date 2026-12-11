@@ -7,6 +7,7 @@ use App\Models\CourierDetail;
 use App\Models\FoodPost;
 use App\Models\FoodReview;
 use App\Models\RecipientProfile;
+use App\Support\ReportStatus;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -441,23 +442,30 @@ class ClaimSeeder extends Seeder
             [
                 'judul' => 'Nasi Kotak Riwayat 03',
                 'komentar' => 'Makanan yang diterima sudah tidak layak karena berbau asam.',
-                'status_penanganan' => 'menunggu',
+                'status_penanganan' => ReportStatus::MENUNGGU,
                 'tindak_lanjut' => null,
                 'days_ago' => 1,
             ],
             [
                 'judul' => 'Nasi Kotak Riwayat 07',
                 'komentar' => 'Sebagian lauk tidak matang sempurna dan kemasan rusak.',
-                'status_penanganan' => 'diproses',
+                'status_penanganan' => ReportStatus::DIPROSES,
                 'tindak_lanjut' => 'Laporan sedang ditinjau oleh administrator.',
                 'days_ago' => 2,
             ],
             [
                 'judul' => 'Nasi Kotak Riwayat 08',
                 'komentar' => 'Makanan basi saat diterima dan tidak dapat dikonsumsi.',
-                'status_penanganan' => 'selesai',
+                'status_penanganan' => ReportStatus::SELESAI,
                 'tindak_lanjut' => 'Donatur telah dihubungi dan laporan ditutup.',
                 'days_ago' => 3,
+            ],
+            [
+                'judul' => 'Nasi Kotak Riwayat 04',
+                'komentar' => 'Laporan tidak terbukti setelah dilakukan pemeriksaan ulang.',
+                'status_penanganan' => ReportStatus::SELESAI,
+                'tindak_lanjut' => ReportStatus::dismissNote('Pemeriksaan ulang menunjukkan makanan masih layak dan tidak ada pelanggaran.'),
+                'days_ago' => 4,
             ],
         ];
 

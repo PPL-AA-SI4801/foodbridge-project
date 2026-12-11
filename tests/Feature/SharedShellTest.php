@@ -184,10 +184,12 @@ class SharedShellTest extends TestCase
         $this->assertStringContainsString('MANAJEMEN DATA', $html);
         $this->assertStringContainsString('Verifikasi Akun', $html);
         $this->assertStringContainsString('Postingan Makanan', $html);
-        $this->assertStringNotContainsString('Laporan Makanan', $html);
+        // PBI-14: route admin.reports.* kini ada sehingga menu tampil.
+        $this->assertStringContainsString('Laporan Makanan', $html);
         $this->assertStringContainsString('Pengguna', $html);
         $this->assertStringContainsString('Klaim', $html);
-        $this->assertStringNotContainsString('Kategori Gizi', $html);
+        // Dashboard dampak (main) menampilkan grafik "Kategori Gizi".
+        $this->assertStringContainsString('Kategori Gizi', $html);
         $this->assertStringNotContainsString('href="#"', $html);
     }
 
