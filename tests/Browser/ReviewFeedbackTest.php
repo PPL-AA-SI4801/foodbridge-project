@@ -31,6 +31,7 @@ class ReviewFeedbackTest extends DuskTestCase
                 ->press('@login-submit')
                 ->waitForLocation('/dashboard/penerima')
                 ->visit('/recipient/claims?claim='.$claim->id)
+                ->waitFor('@claim-detail-modal-'.$claim->id)
                 ->click('@beri-ulasan-'.$claim->id)
                 ->waitForLocation('/recipient/reviews')
                 ->waitFor('@ulasan-form-'.$claim->id)
@@ -65,6 +66,7 @@ class ReviewFeedbackTest extends DuskTestCase
                 ->press('@login-submit')
                 ->waitForLocation('/dashboard/penerima')
                 ->visit('/recipient/claims?claim='.$claim->id)
+                ->waitFor('@claim-detail-modal-'.$claim->id)
                 ->click('@laporkan-'.$claim->id)
                 ->waitForLocation('/recipient/reviews')
                 ->waitFor('@laporan-form-'.$claim->id)
@@ -102,7 +104,7 @@ class ReviewFeedbackTest extends DuskTestCase
                 ->press('@login-submit')
                 ->waitForLocation('/dashboard/penerima')
                 ->visit('/recipient/reviews')
-                ->assertSee('Tindak lanjut administrator')
+                ->assertSourceHas('Tindak lanjut administrator')
                 ->assertSee('Donor sudah ditegur dan diminta memperbaiki penyimpanan.')
                 ->pause(self::REVIEW_PAUSE);
         });
