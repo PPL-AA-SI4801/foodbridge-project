@@ -87,6 +87,25 @@ class ReviewFeedbackTest extends DuskTestCase
             'judul' => 'Laporan Makanan Tidak Layak',
             'tipe' => 'laporan',
         ]);
+
+        // Admin menyelesaikan laporan (simulasi PBI-14); penerima melihat tindak lanjutnya di riwayat.
+        $review = \App\Models\FoodReview::where('claim_id', $claim->id)->sole();
+        $review->update([
+            'status_penanganan' => 'selesai',
+            'tindak_lanjut' => 'Donor sudah ditegur dan diminta memperbaiki penyimpanan.',
+        ]);
+
+        $this->browse(function (Browser $browser) use ($recipientUser) {
+            $browser->logout()->visit('/login')
+                ->type('@login-email', $recipientUser->email)
+                ->type('@login-password', 'password')
+                ->press('@login-submit')
+                ->waitForLocation('/dashboard/penerima')
+                ->visit('/recipient/reviews')
+                ->assertSee('Tindak lanjut administrator')
+                ->assertSee('Donor sudah ditegur dan diminta memperbaiki penyimpanan.')
+                ->pause(self::REVIEW_PAUSE);
+        });
     }
 
     /**
@@ -208,7 +227,7 @@ class ReviewFeedbackTest extends DuskTestCase
                 ->press('@ulasan-submit-'.$claim->id)
                 ->waitForText('Ukuran foto maksimal 2 MB.');
 
-            // Laporan tanpa foto.
+            // Laporan tanpa foto tetap wajib dan ditolak.
             $browser->visit('/recipient/reviews?claim='.$claim->id.'&jenis=laporan')
                 ->waitFor('@laporan-form-'.$claim->id)
                 ->type('@laporan-komentar-'.$claim->id, 'Makanan basi.')
