@@ -1,6 +1,16 @@
 {{-- Halaman Ulasan dan Laporan PBI-13 (Penerima): riwayat feedback + form ulasan/laporan. --}}
 <x-app-layout>
-    <div class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+    <div
+        class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8"
+        x-data="{
+            popup: null,
+            reviewPopup(el) {
+                const d = el.dataset;
+                this.popup = { judul: d.judul, jenis: d.jenis, rating: d.rating, status: d.status, tanggal: d.tanggal, komentar: d.komentar, foto: d.foto, tindak: d.tindak };
+                this.$dispatch('open-modal', 'review-detail-popup');
+            },
+        }"
+    >
         <div class="mb-6">
             <p class="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Penerima / Yayasan</p>
             <h1 class="mt-1.5 text-2xl font-semibold tracking-tight text-foreground">Ulasan dan Laporan</h1>
@@ -248,17 +258,40 @@
                                 @endif
 
                                 @if ($review->status_penanganan)
-                                    <span class="text-xs text-muted-foreground">Penanganan: {{ $review->status_penanganan }}</span>
+                                    <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium {{ \App\Support\ReportStatus::badgeClass($review->status_penanganan) }}">
+                                        {{ \App\Support\ReportStatus::label($review->status_penanganan) }}
+                                    </span>
                                 @endif
 
                                 <span class="ml-auto shrink-0 text-xs text-muted-foreground">{{ $review->created_at?->locale('id')->diffForHumans() }}</span>
                             </div>
 
-                            <p class="mt-1 truncate text-sm font-medium text-foreground">{{ $review->claim?->post?->judul ?? 'Makanan' }}</p>
+                            <button
+                                type="button"
+                                dusk="review-title-{{ $review->id }}"
+                                title="Lihat detail"
+                                @click="reviewPopup($el)"
+                                data-judul="{{ $review->claim?->post?->judul ?? 'Makanan' }}"
+                                data-jenis="{{ $review->jenis_feedback === 'laporan' ? 'Laporan' : 'Ulasan' }}"
+                                data-rating="{{ $review->rating ?? '' }}"
+                                data-status="{{ $review->status_penanganan ? \App\Support\ReportStatus::label($review->status_penanganan) : '' }}"
+                                data-tanggal="{{ $review->created_at?->locale('id')->translatedFormat('d F Y, H:i') ?? '' }}"
+                                data-komentar="{{ $review->komentar }}"
+                                data-foto="{{ $review->foto_bukti ? asset('storage/'.$review->foto_bukti) : '' }}"
+                                data-tindak="{{ $review->tindak_lanjut ?? '' }}"
+                                class="mt-1 block truncate text-left text-sm font-medium text-foreground transition-colors hover:text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >{{ $review->claim?->post?->judul ?? 'Makanan' }}</button>
                             <p class="mt-1 break-words text-sm leading-6 text-muted-foreground">{{ $review->komentar }}</p>
 
                             @if ($review->foto_bukti)
                                 <p class="mt-1 text-xs text-muted-foreground">Foto bukti terlampir.</p>
+                            @endif
+
+                            @if ($review->tindak_lanjut)
+                                <div class="mt-3 rounded-xl border border-border bg-background px-4 py-3" dusk="review-followup-{{ $review->id }}">
+                                    <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Tindak lanjut administrator</p>
+                                    <p class="mt-1 break-words text-sm leading-6 text-foreground">{{ $review->tindak_lanjut }}</p>
+                                </div>
                             @endif
                         </li>
                     @endforeach
@@ -271,5 +304,66 @@
                 @endif
             @endif
         </section>
+
+        {{-- Popup detail riwayat: laporan/ulasan + foto + tanggapan admin. --}}
+        <x-modal name="review-detail-popup" maxWidth="md">
+            <div class="p-6" x-show="popup" dusk="review-detail-popup">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground" x-text="popup?.jenis ?? ''"></span>
+
+                    <span x-show="popup?.rating" class="inline-flex items-center gap-1 text-xs font-semibold text-foreground">
+                        <x-icon name="star" class="h-3.5 w-3.5" />
+                        <span x-text="(popup?.rating ?? '') + '/5'"></span>
+                    </span>
+
+                    <span x-show="popup?.status" class="inline-flex items-center rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground" x-text="popup?.status ?? ''"></span>
+
+                    <span class="ml-auto shrink-0 text-xs text-muted-foreground" x-text="popup?.tanggal ?? ''"></span>
+                </div>
+
+                <h3 class="mt-2 break-words text-lg font-semibold text-foreground" x-text="popup?.judul ?? ''"></h3>
+
+                <p class="mt-1 break-words text-sm leading-6 text-muted-foreground" x-text="popup?.komentar ?? ''"></p>
+
+                <div class="mt-4">
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Foto bukti</p>
+
+                    <a
+                        x-show="popup?.foto"
+                        x-bind:href="popup?.foto ?? '#'"
+                        target="_blank"
+                        rel="noopener"
+                        class="mt-2 block overflow-hidden rounded-xl border border-border bg-muted"
+                        dusk="review-popup-photo"
+                    >
+                        <img
+                            x-bind:src="popup?.foto ?? ''"
+                            alt="Foto bukti"
+                            loading="lazy"
+                            class="h-64 w-full object-cover"
+                        />
+                    </a>
+
+                    <p x-show="! popup?.foto" class="mt-2 text-xs text-muted-foreground">Tidak ada foto bukti.</p>
+                </div>
+
+                <div x-show="popup?.tindak" class="mt-4 rounded-xl border border-border bg-background px-4 py-3">
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Tindak lanjut administrator</p>
+                    <p class="mt-1 break-words text-sm leading-6 text-foreground" x-text="popup?.tindak ?? ''"></p>
+                </div>
+
+                <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <x-button
+                        type="button"
+                        size="sm"
+                        class="btn-secondary"
+                        x-data
+                        x-on:click="$dispatch('close-modal', 'review-detail-popup')"
+                    >
+                        {{ __('Tutup') }}
+                    </x-button>
+                </div>
+            </div>
+        </x-modal>
     </div>
 </x-app-layout>
