@@ -20,7 +20,7 @@ class AuthenticatedSessionController extends Controller
      */
     public function create(): View
     {
-        $pendingVerificationUser = null;
+        $pendingVerification = null;
         $needsCompleteness = false;
         $isReverification = false;
         $completenessNote = null;
@@ -47,7 +47,7 @@ class AuthenticatedSessionController extends Controller
             $user = User::where('email', $email)->first();
 
             if ($user !== null && $user->status_akun === AccountStatus::Menunggu) {
-                $pendingVerificationUser = $user;
+                $pendingVerification = $user;
                 $needsCompleteness = $user->verificationDocuments()
                     ->where('status', VerificationStatus::PerluKelengkapan)
                     ->exists();
@@ -62,7 +62,7 @@ class AuthenticatedSessionController extends Controller
         }
 
         return view('auth.login', [
-            'pendingVerificationUser' => $pendingVerificationUser,
+            'pendingVerification' => $pendingVerification,
             'needsCompleteness' => $needsCompleteness,
             'isReverification' => $isReverification,
             'completenessNote' => $completenessNote,
