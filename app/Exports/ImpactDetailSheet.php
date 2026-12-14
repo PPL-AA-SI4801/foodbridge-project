@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\Claim;
+use App\Support\ClaimStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -47,7 +48,7 @@ class ImpactDetailSheet implements FromQuery, ShouldAutoSize, WithCustomChunkSiz
      */
     public function headings(): array
     {
-        $headings = ['Waktu Selesai'];
+        $headings = ['ID Klaim'];
 
         if ($this->includeDonor) {
             $headings[] = 'Donatur Penyalur';
@@ -61,6 +62,9 @@ class ImpactDetailSheet implements FromQuery, ShouldAutoSize, WithCustomChunkSiz
             'Kategori Gizi',
             'Porsi Tersalurkan',
             'Metode Pengambilan',
+            'Tanggal Persetujuan',
+            'Tanggal Penyelesaian',
+            'Status Penyaluran',
         ];
     }
 
@@ -70,11 +74,13 @@ class ImpactDetailSheet implements FromQuery, ShouldAutoSize, WithCustomChunkSiz
     public function map(mixed $row): array
     {
         /** @var Claim $row */
+        $approvedAt = $row->approved_at?->format('d/m/Y H:i') ?? '-';
+
         $completedAt = $row->completed_at?->format('d/m/Y H:i')
             ?? $row->tanggal_klaim?->format('d/m/Y')
             ?? '-';
 
-        $columns = [$completedAt];
+        $columns = [$row->id];
 
         if ($this->includeDonor) {
             $columns[] = $row->post?->donor?->nama_usaha ?? '-';
@@ -88,7 +94,17 @@ class ImpactDetailSheet implements FromQuery, ShouldAutoSize, WithCustomChunkSiz
             $row->post?->category?->nama_kategori ?? 'Tanpa Kategori',
             (int) $row->jumlah_porsi,
             $this->pickupMethodLabel($row->metode_pengambilan),
+            $approvedAt,
+            $completedAt,
+            $this->statusLabel($row->status),
         ];
+    }
+
+    private function statusLabel(?string $status): string
+    {
+        $key = ClaimStatus::normalize($status);
+
+        return ClaimStatus::LABELS[$key] ?? ucfirst($key);
     }
 
     private function pickupMethodLabel(?string $method): string

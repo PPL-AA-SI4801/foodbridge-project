@@ -61,7 +61,7 @@ class SharedShellTest extends TestCase
 
         $this->assertStringContainsString('aria-current="page"', $sidebar);
         $this->assertStringContainsString('Posting Makanan', $sidebar);
-        $this->assertStringNotContainsString('Ulasan dan Laporan', $sidebar);
+        $this->assertStringContainsString('Ulasan dan Laporan', $sidebar);
         $this->assertStringNotContainsString('Katalog Makanan', $sidebar);
     }
 

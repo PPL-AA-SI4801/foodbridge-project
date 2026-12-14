@@ -15,6 +15,7 @@ $map = [
     'tersedia' => ['label' => 'Tersedia', 'class' => 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC]'],
     'habis' => ['label' => 'Habis', 'class' => 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]'],
     'ditinjau' => ['label' => 'Ditinjau', 'class' => 'bg-[#FCE7F3] text-[#9D174D] border-[#F9A8D4]'],
+    'diproses' => ['label' => 'Diproses', 'class' => 'bg-[#FCE7F3] text-[#9D174D] border-[#F9A8D4]'],
     'aktif' => ['label' => 'Aktif', 'class' => 'bg-[#D97736] text-[#111816] border-[#D97736]'],
     'diblokir' => ['label' => 'Diblokir', 'class' => 'bg-[#111816] text-white border-[#111816]'],
     'open' => ['label' => 'Terbuka', 'class' => 'bg-[#FEF9C3] text-[#854D0E] border-[#FDE047]'],
