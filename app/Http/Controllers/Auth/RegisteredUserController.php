@@ -56,19 +56,19 @@ class RegisteredUserController extends Controller
                     'status_akun' => AccountStatus::Menunggu,
                 ]);
 
-                if ($role === Role::Donor) {
-                    $user->donorProfile()->create([
+                match ($role) {
+                    Role::Donor => $user->donorProfile()->create([
                         'nama_usaha' => $validated['nama_usaha'],
                         'jenis_usaha' => $validated['jenis_usaha'],
                         'alamat' => $validated['alamat'],
-                    ]);
-                } else {
-                    $user->recipientProfile()->create([
+                    ]),
+                    Role::Penerima => $user->recipientProfile()->create([
                         'nama_lembaga' => $validated['nama_lembaga'],
                         'jenis_lembaga' => $validated['jenis_lembaga'],
                         'alamat' => $validated['alamat'],
-                    ]);
-                }
+                    ]),
+                    default => throw new \RuntimeException('Unsupported registration role.'),
+                };
 
                 $storedPath = $request->file('dokumen')->store(
                     "verification-documents/{$user->id}",
