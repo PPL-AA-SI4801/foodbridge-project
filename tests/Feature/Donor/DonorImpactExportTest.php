@@ -89,6 +89,15 @@ class DonorImpactExportTest extends TestCase
                 && $claims->every(fn (Claim $claim): bool => (int) $claim->post->donor_id === $donorProfile->id)
                 && $rows->contains(fn (array $row): bool => $row[1] === 'Panti Asuhan Kasih')
                 && $rows->contains(fn (array $row): bool => $row[5] === 25)
+                && in_array('ID Klaim', $sheet->headings(), true)
+                && in_array('Tanggal Persetujuan', $sheet->headings(), true)
+                && in_array('Tanggal Penyelesaian', $sheet->headings(), true)
+                && in_array('Status Penyaluran', $sheet->headings(), true)
+                && $rows->contains(fn (array $row): bool => $row[0] === $claimAOne->id)
+                && $rows->contains(fn (array $row): bool => $row[0] === $claimATwo->id)
+                && $rows->contains(fn (array $row): bool => $row[7] === '10/11/2026 09:00')
+                && $rows->contains(fn (array $row): bool => $row[8] === '10/11/2026 10:00')
+                && $rows->every(fn (array $row): bool => $row[9] === 'Selesai')
                 && $export->categoryBreakdown() === [
                     ['category' => 'Nasi & Lauk', 'portions' => 25, 'claims' => 1, 'percentage' => 63],
                     ['category' => 'Roti & Kue', 'portions' => 15, 'claims' => 1, 'percentage' => 38],
@@ -184,8 +193,11 @@ class DonorImpactExportTest extends TestCase
         $detailRows = $spreadsheet->getSheet(1)->toArray();
 
         $this->assertCount(2, $detailRows);
+        $this->assertSame('ID Klaim', $detailRows[0][0]);
         $this->assertSame('Makanan Donor A', $detailRows[1][3]);
         $this->assertSame(12, (int) $detailRows[1][5]);
+        $this->assertSame('10/11/2026 10:00', $detailRows[1][8]);
+        $this->assertSame('Selesai', $detailRows[1][9]);
         $this->assertNotContains('Makanan Donor B', array_column($detailRows, 3));
     }
 

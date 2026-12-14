@@ -13,7 +13,9 @@ use App\Models\RecipientProfile;
 use App\Models\User;
 use App\Services\ClaimFeedbackService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Tests\TestCase;
 
@@ -175,6 +177,45 @@ class ReviewFeedbackTest extends TestCase
             ->assertSee('Selesai')
             ->assertSee('Tindak lanjut administrator')
             ->assertSee('Donatur telah dihubungi dan laporan ditutup.');
+    }
+
+    public function test_tc24_reviews_page_offers_donor_scoped_excel_export(): void
+    {
+        [$donor, $donorUser] = $this->donorProfile();
+        [$otherDonor] = $this->donorProfile();
+        [$recipient] = $this->recipientProfile();
+
+        $post = $this->foodPost($donor, ['judul' => 'Nasi Kotak Ekspor Ulasan']);
+        $this->feedback($this->claim($recipient, $post), [
+            'komentar' => 'Ulasan untuk ekspor.',
+        ]);
+
+        $otherPost = $this->foodPost($otherDonor, ['judul' => 'Makanan Donor Lain Ekspor']);
+        $this->feedback($this->claim($recipient, $otherPost), [
+            'komentar' => 'Tidak boleh ikut ekspor.',
+        ]);
+
+        $this->actingAs($donorUser)
+            ->get(route('donor.reviews.index'))
+            ->assertOk()
+            ->assertSee('Export Excel')
+            ->assertSee(route('donor.export'), false);
+
+        $response = $this->actingAs($donorUser)->get(route('donor.export'));
+
+        $response->assertOk()
+            ->assertDownload('laporan-dampak-donor.xlsx');
+
+        Storage::fake('local');
+        Storage::disk('local')->put('review-page-export.xlsx', $response->streamedContent());
+
+        $rows = IOFactory::load(Storage::disk('local')->path('review-page-export.xlsx'))
+            ->getSheet(1)
+            ->toArray();
+        $titles = array_column(array_slice($rows, 1), 3);
+
+        $this->assertContains('Nasi Kotak Ekspor Ulasan', $titles);
+        $this->assertNotContains('Makanan Donor Lain Ekspor', $titles);
     }
 
     /**

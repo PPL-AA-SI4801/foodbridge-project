@@ -96,6 +96,13 @@ class AdminImpactExportTest extends TestCase
                 && $rows->contains(fn (array $row): bool => $row[1] === 'Katering Harapan Jaya')
                 && $rows->contains(fn (array $row): bool => $row[2] === 'Panti Asuhan Kasih')
                 && $rows->contains(fn (array $row): bool => $row[6] === 30)
+                && in_array('ID Klaim', $sheet->headings(), true)
+                && in_array('Tanggal Persetujuan', $sheet->headings(), true)
+                && in_array('Tanggal Penyelesaian', $sheet->headings(), true)
+                && in_array('Status Penyaluran', $sheet->headings(), true)
+                && $rows->contains(fn (array $row): bool => $row[0] === $claimOne->id)
+                && $rows->contains(fn (array $row): bool => $row[0] === $claimTwo->id)
+                && $rows->every(fn (array $row): bool => $row[10] === 'Selesai')
                 && $export->categoryBreakdown() === [
                     ['category' => 'Roti & Kue', 'portions' => 45, 'claims' => 1, 'percentage' => 60],
                     ['category' => 'Nasi & Lauk', 'portions' => 30, 'claims' => 1, 'percentage' => 40],
@@ -251,6 +258,8 @@ class AdminImpactExportTest extends TestCase
         $this->assertSame('Panti Asuhan Kasih', $detailRows[1][2]);
         $this->assertSame('Nasi & Lauk', $detailRows[1][5]);
         $this->assertSame(25, (int) $detailRows[1][6]);
+        $this->assertSame('12/11/2026 09:30', $detailRows[1][9]);
+        $this->assertSame('Selesai', $detailRows[1][10]);
     }
 
     public function test_administrator_export_rejects_invalid_period_without_downloading(): void

@@ -15,6 +15,11 @@
     $rataRating = $statistics->rata_rating !== null && $totalUlasan > 0
         ? number_format((float) $statistics->rata_rating, 1, ',', '.')
         : '—';
+
+    $exportQuery = array_filter(
+        request()->only(['start_datetime', 'end_datetime']),
+        fn ($value): bool => is_string($value) && trim($value) !== ''
+    );
 @endphp
 
 <x-app-layout title="Ulasan dan Laporan">
@@ -28,6 +33,17 @@
                 <p class="mt-1.5 max-w-2xl text-sm text-muted-foreground">
                     {{ __('Lihat ulasan dan laporan yang dikirim penerima untuk makanan yang Anda salurkan.') }}
                 </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a
+                    href="{{ route('donor.export', $exportQuery) }}"
+                    dusk="export-excel-button"
+                    class="inline-flex items-center justify-center gap-1.5 rounded-md border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-accent"
+                >
+                    <x-icon name="file-text" class="h-4 w-4" />
+                    {{ __('Export Excel') }}
+                </a>
             </div>
         </div>
 
