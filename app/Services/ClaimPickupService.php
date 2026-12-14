@@ -51,6 +51,11 @@ class ClaimPickupService
 
                 $isKurir = in_array($metode, [Claim::METHOD_KURIR_ONLINE, 'kurir'], true);
 
+                // Ambil sendiri: bersihkan detail kurir yang mungkin tersisa dari percobaan sebelumnya.
+                if (! $isKurir) {
+                    $this->removeCourierDetail($lockedClaim);
+                }
+
                 if ($isKurir) {
                     if (! $fotoBukti) {
                         throw new DomainException('Tangkapan layar pesanan kurir wajib diunggah.');
@@ -74,14 +79,6 @@ class ClaimPickupService
                             'created_at' => now(),
                         ]
                     );
-                } else {
-                    $existingCourier = CourierDetail::where('claim_id', $lockedClaim->id)->first();
-                    if ($existingCourier) {
-                        if ($existingCourier->foto_bukti && Storage::disk('public')->exists($existingCourier->foto_bukti)) {
-                            Storage::disk('public')->delete($existingCourier->foto_bukti);
-                        }
-                        $existingCourier->delete();
-                    }
                 }
 
                 $lockedClaim->metode_pengambilan = $metode;
@@ -130,5 +127,23 @@ class ClaimPickupService
         $recipientId = $actor->recipientProfile?->id;
 
         abort_unless($recipientId !== null && $claim->recipient_id === $recipientId, 403);
+    }
+
+    /**
+     * Remove courier details (and their stored proof) when the recipient switches to self pickup.
+     */
+    private function removeCourierDetail(Claim $claim): void
+    {
+        $existingCourier = CourierDetail::where('claim_id', $claim->id)->first();
+
+        if (! $existingCourier) {
+            return;
+        }
+
+        if ($existingCourier->foto_bukti && Storage::disk('public')->exists($existingCourier->foto_bukti)) {
+            Storage::disk('public')->delete($existingCourier->foto_bukti);
+        }
+
+        $existingCourier->delete();
     }
 }
