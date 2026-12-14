@@ -188,6 +188,14 @@
 
                                 <td class="whitespace-nowrap px-6 py-4 text-right">
                                     <div class="flex flex-wrap items-center justify-end gap-3">
+                                        <a
+                                            href="{{ route('admin.claims.show', $claim) }}"
+                                            dusk="show-claim-{{ $claim->id }}"
+                                            class="font-medium text-foreground hover:text-primary"
+                                        >
+                                            Detail
+                                        </a>
+
                                         @if ($isPending)
                                             <a
                                                 href="{{ route('admin.claims.edit', $claim) }}"

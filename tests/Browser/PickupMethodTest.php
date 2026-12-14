@@ -27,6 +27,13 @@ class PickupMethodTest extends DuskTestCase
 {
     private static int $seq = 0;
 
+    private const DEFAULT_STEP_DELAY_MS = 1500;
+
+    private function stepDelayMs(): int
+    {
+        return max(0, (int) env('DUSK_SLOW_MS', self::DEFAULT_STEP_DELAY_MS));
+    }
+
     private function uniqueEmail(string $prefix): string
     {
         self::$seq++;
@@ -166,23 +173,27 @@ class PickupMethodTest extends DuskTestCase
 
         // 1. Registrasi Akun Penerima Baru via UI
         $browser->visit('/register')
-            ->assertSee('Buat akun');
+            ->assertSee('Buat akun')
+            ->pause($this->stepDelayMs());
         $browser->script("document.querySelector('input[name=\"role\"][value=\"penerima\"]').click();");
         $browser->type('@register-nama', $namaLembaga)
             ->type('@register-email', $email)
             ->type('@register-no-hp', '081234567891')
             ->type('@register-password', $password)
             ->type('@register-password-confirmation', $password)
+            ->pause($this->stepDelayMs())
             ->press('@register-next')
-            ->pause(500)
+            ->pause($this->stepDelayMs())
             ->assertVisible('@register-nama-lembaga')
             ->type('@register-nama-lembaga', $namaLembaga)
             ->type('@register-jenis-lembaga', 'Panti Asuhan')
             ->type('@register-alamat', 'Jl. Penerima Dusk No. 2, Jakarta')
             ->select('@register-jenis-dokumen', 'nib')
             ->attach('dokumen', $fixture)
+            ->pause($this->stepDelayMs())
             ->press('@register-submit')
             ->waitForText('Status verifikasi akun')
+            ->pause($this->stepDelayMs())
             ->assertPathIs('/login');
 
         // 2. Verifikasi dan aktifkan akun di DB agar dapat masuk ke dashboard
@@ -198,8 +209,10 @@ class PickupMethodTest extends DuskTestCase
         // 3. Login Akun Baru via form UI
         $browser->type('@login-email', $email)
             ->type('@login-password', $password)
+            ->pause($this->stepDelayMs())
             ->press('@login-submit')
             ->waitForLocation('/dashboard/penerima')
+            ->pause($this->stepDelayMs())
             ->assertPathIs('/dashboard/penerima');
 
         return [$user, $recipientProfile];
@@ -230,17 +243,21 @@ class PickupMethodTest extends DuskTestCase
             $browser->visit('/recipient/claims')
                 ->waitForText('Klaim Saya')
                 ->waitFor('@claim-detail-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->assertSee('Pilih Metode')
                 ->click('@claim-detail-'.$claim->id)
                 // 2. Pada modal rincian klaim, pilih opsi radio "Ambil Sendiri", lalu tekan "Simpan Metode Pengambilan"
                 ->waitFor('@pickup-method-section-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->assertSee('Pilih Metode Pengambilan')
                 ->click('@method-mandiri-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->press('@submit-pickup-method-'.$claim->id)
                 // 3. Sistem memproses penyimpanan metode dan mengalihkan kembali ke daftar klaim disertai pesan sukses
                 ->waitForText('Metode pengambilan berhasil disimpan.')
                 // 4. Modal otomatis terbuka menampilkan rincian "Metode: Ambil Sendiri", alamat donor, dan kontak donor
                 ->waitFor('@claim-detail-modal-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->assertSee('Metode: Ambil Sendiri')
                 ->assertSee($post->alamat)
                 ->assertDontSee('Simpan Metode Pengambilan');
@@ -282,22 +299,27 @@ class PickupMethodTest extends DuskTestCase
             $browser->loginAs($recipientUser)
                 ->visit('/recipient/claims')
                 ->waitFor('@claim-detail-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->click('@claim-detail-'.$claim->id)
                 ->waitFor('@pickup-method-section-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->click('@method-kurir-'.$claim->id)
                 // 2. Lengkapi data pengemudi: platform, nama, no plat, kode kurir, dan unggah foto bukti pesanan
                 ->waitFor('@courier-nama-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->select('@courier-platform-'.$claim->id, 'Gojek')
                 ->type('@courier-nama-'.$claim->id, $namaDriver)
                 ->type('@courier-plat-'.$claim->id, $platDriver)
                 ->type('@courier-kode-'.$claim->id, $kodeDriver)
                 ->attach('@courier-foto-'.$claim->id, $fixturePhoto)
+                ->pause($this->stepDelayMs())
                 // 3. Tekan tombol "Simpan Metode Pengambilan"
                 ->press('@submit-pickup-method-'.$claim->id)
                 // 4. Sistem menyimpan berkas foto ke storage publik dan mengalihkan kembali ke daftar klaim dengan pesan sukses
                 ->waitForText('Metode pengambilan berhasil disimpan.')
                 // 5. Modal otomatis menampilkan kartu Detail Kurir lengkap dengan pratinjau foto bukti (formulir input terkunci)
                 ->waitFor('@recipient-courier-details-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->assertSee('Platform')
                 ->assertSee('Gojek')
                 ->assertSee($namaDriver)
@@ -356,11 +378,13 @@ class PickupMethodTest extends DuskTestCase
                 ->assertSee('Klaim Masuk')
                 // 3. Verifikasi baris klaim pada tabel menampilkan keterangan status: "Kurir Online: [Nama Pengemudi]"
                 ->waitForText('Kurir Online: '.$namaDriver)
+                ->pause($this->stepDelayMs())
                 ->assertSee('Kurir Online: '.$namaDriver)
                 // 4. Klik tombol "Detail" pada baris klaim tersebut untuk membuka modal rincian
                 ->click('@donor-claim-detail-'.$claim->id)
                 // 5. Modal menampilkan kartu Data Pengemudi Kurir (platform, nama, plat kendaraan, kode verifikasi)
                 ->waitFor('@donor-courier-details-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->assertSee('Grab')
                 ->assertSee($namaDriver)
                 ->assertSee('B 9900 GRB')
@@ -384,14 +408,18 @@ class PickupMethodTest extends DuskTestCase
             $browser->loginAs($recipientUser)
                 ->visit('/recipient/claims')
                 ->waitFor('@claim-detail-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->click('@claim-detail-'.$claim->id)
                 ->waitFor('@pickup-method-section-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->click('@method-kurir-'.$claim->id)
                 ->waitFor('@courier-nama-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 // 2. Kosongkan field wajib nama pengemudi, lalu tekan "Simpan Metode Pengambilan"
                 ->press('@submit-pickup-method-'.$claim->id)
                 // 3-4. Sistem membatalkan penyimpanan; modal auto-reopen menampilkan alert error
                 ->waitFor('@pickup-method-errors-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->assertSee('Gagal menyimpan data pengemudi')
                 ->assertSee('nama pengemudi wajib diisi.');
         });
@@ -425,8 +453,10 @@ class PickupMethodTest extends DuskTestCase
             $browser->loginAs($recipientUser)
                 ->visit('/recipient/claims')
                 ->waitFor('@claim-detail-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->click('@claim-detail-'.$claim->id)
                 ->waitFor('@pickup-method-section-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->click('@method-kurir-'.$claim->id)
                 ->waitFor('@courier-nama-'.$claim->id)
                 ->select('@courier-platform-'.$claim->id, 'Gojek')
@@ -435,10 +465,12 @@ class PickupMethodTest extends DuskTestCase
                 ->type('@courier-kode-'.$claim->id, 'GJ-123')
                 // 2. Pada input tangkapan layar, unggah berkas selain format gambar (PDF)
                 ->attach('@courier-foto-'.$claim->id, $fixturePdf)
+                ->pause($this->stepDelayMs())
                 // 3. Tekan "Simpan Metode Pengambilan"
                 ->press('@submit-pickup-method-'.$claim->id)
                 // 4. Sistem menolak request dan modal tetap terbuka menampilkan error
                 ->waitFor('@pickup-method-errors-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->assertSee('Foto harus berformat JPG, JPEG, PNG, atau WEBP.');
         });
 
@@ -479,8 +511,10 @@ class PickupMethodTest extends DuskTestCase
             $browser->loginAs($recipientUser)
                 ->visit('/recipient/claims')
                 ->waitFor('@claim-detail-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->click('@claim-detail-'.$claim->id)
                 ->waitFor('@pickup-method-section-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->click('@method-kurir-'.$claim->id)
                 ->waitFor('@courier-nama-'.$claim->id)
                 ->select('@courier-platform-'.$claim->id, 'Gojek')
@@ -489,10 +523,12 @@ class PickupMethodTest extends DuskTestCase
                 ->type('@courier-kode-'.$claim->id, 'GJ-123')
                 // 2. Unggah berkas gambar dengan ukuran melebihi batas maksimal 2 MB
                 ->attach('@courier-foto-'.$claim->id, $fixtureLarge)
+                ->pause($this->stepDelayMs())
                 // 3. Tekan "Simpan Metode Pengambilan"
                 ->press('@submit-pickup-method-'.$claim->id)
                 // 4. Sistem menolak berkas; modal tetap terbuka menampilkan pesan kesalahan validasi
                 ->waitFor('@pickup-method-errors-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->assertSee('Ukuran foto maksimal 2 MB.');
             });
         } finally {
@@ -528,16 +564,20 @@ class PickupMethodTest extends DuskTestCase
                 ->visit('/recipient/claims')
                 // 2. Verifikasi UI tabel: tombol yang tersedia hanya tombol "Detail", tombol hijau "Pilih Metode" tidak ditampilkan
                 ->waitFor('@claim-detail-'.$claimPending->id)
+                ->pause($this->stepDelayMs())
                 ->assertSeeIn('@claim-detail-'.$claimPending->id, 'Detail')
                 // 3. Buka modal detail pada kedua klaim tersebut dan verifikasi formulir pemilihan metode tidak tersedia
                 ->click('@claim-detail-'.$claimPending->id)
                 ->waitFor('@claim-detail-modal-'.$claimPending->id)
+                ->pause($this->stepDelayMs())
                 ->assertDontSee('Pilih Metode Pengambilan')
                 ->visit('/recipient/claims')
                 ->waitFor('@claim-detail-'.$claimRejected->id)
+                ->pause($this->stepDelayMs())
                 ->assertSeeIn('@claim-detail-'.$claimRejected->id, 'Detail')
                 ->click('@claim-detail-'.$claimRejected->id)
                 ->waitFor('@claim-detail-modal-'.$claimRejected->id)
+                ->pause($this->stepDelayMs())
                 ->assertDontSee('Pilih Metode Pengambilan');
         });
 
@@ -579,8 +619,10 @@ class PickupMethodTest extends DuskTestCase
             $browser->loginAs($recipientUser)
                 ->visit('/recipient/claims')
                 ->waitFor('@claim-detail-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->click('@claim-detail-'.$claim->id)
                 ->waitFor('@claim-detail-modal-'.$claim->id)
+                ->pause($this->stepDelayMs())
                 ->assertSee('Metode: Ambil Sendiri')
                 ->assertDontSee('Pilih Metode Pengambilan');
         });

@@ -173,9 +173,15 @@ class FoodPostController extends Controller
     /**
      * Show the form for editing the specified food post.
      */
-    public function edit(Request $request, FoodPost $foodPost): View
+    public function edit(Request $request, FoodPost $foodPost): View|RedirectResponse
     {
         $this->ensureOwnedByDonor($request, $foodPost);
+
+        if ($foodPost->isWithdrawn()) {
+            return redirect()
+                ->route('donor.food-posts.index')
+                ->with('error', 'Postingan yang sudah ditarik oleh Administrator tidak dapat diubah.');
+        }
 
         $donor = $this->donorProfile($request);
 
@@ -192,6 +198,12 @@ class FoodPostController extends Controller
     public function update(FoodPostRequest $request, FoodPost $foodPost): RedirectResponse
     {
         $this->ensureOwnedByDonor($request, $foodPost);
+
+        if ($foodPost->isWithdrawn()) {
+            return redirect()
+                ->route('donor.food-posts.index')
+                ->with('error', 'Postingan yang sudah ditarik oleh Administrator tidak dapat diubah.');
+        }
 
         $donor = $this->donorProfile($request);
         $validated = $request->validated();
@@ -245,6 +257,12 @@ class FoodPostController extends Controller
     public function destroy(Request $request, FoodPost $foodPost): RedirectResponse
     {
         $this->ensureOwnedByDonor($request, $foodPost);
+
+        if ($foodPost->isWithdrawn()) {
+            return redirect()
+                ->route('donor.food-posts.index')
+                ->with('error', 'Postingan yang sudah ditarik oleh Administrator tidak dapat dihapus.');
+        }
 
         if ($foodPost->claims()->exists()) {
             return redirect()

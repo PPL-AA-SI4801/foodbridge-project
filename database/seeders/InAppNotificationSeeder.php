@@ -64,6 +64,13 @@ class InAppNotificationSeeder extends Seeder
                 'tipe' => NotificationType::Report->value,
                 'is_read' => true,
             ];
+            $notifications[] = [
+                'user_id' => $donor->id,
+                'judul' => 'Postingan Ditarik',
+                'pesan' => 'Postingan makanan "Nasi Goreng Ditarik Admin" milik usaha Anda telah ditarik oleh Administrator. Alasan: Foto tidak sesuai dengan makanan yang dijelaskan.',
+                'tipe' => NotificationType::FoodPost->value,
+                'is_read' => false,
+            ];
         }
 
         if ($recipient) {

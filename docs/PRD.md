@@ -138,7 +138,7 @@ FoodBridge is a responsive web platform that connects businesses with surplus fo
 | Dashboard | Monitors all Donors and Recipients: total portions, active donors and recipients, estimated beneficiaries (FR-14). Includes "Export to Excel" to download platform-wide impact data (FR-15) |
 | Verifikasi Akun | Pending Donor/Recipient registrations; review legal documents, approve or reject (FR-01) |
 | Laporan Makanan | Unfit-food reports from recipients; review and follow up (FR-13) |
-| Manajemen Data | CRUD for users, food posts, claims, nutrition categories |
+| Manajemen Data | CRUD for users, food posts, claims |
 | Request Board | Monitor urgent food requests (FR-06) |
 
 **Notes:**

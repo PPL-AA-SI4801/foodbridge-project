@@ -21,7 +21,7 @@ class RecipientClaimsTest extends DuskTestCase
     {
         [$recipientUser, $recipient] = $this->createRecipient();
         $donor = $this->createDonor('Dapur Dusk');
-        $category = FoodCategory::create(['nama_kategori' => 'Karbohidrat']);
+        $category = $this->foodCategory('Karbohidrat');
         $post = $this->createFoodPost($donor, $category, 'Nasi Box Dusk');
 
         $this->createClaim($recipient, $post, [
@@ -47,7 +47,7 @@ class RecipientClaimsTest extends DuskTestCase
         [$recipientUser, $recipient] = $this->createRecipient();
         $donor = $this->createDonor('Dapur Filter');
         $otherDonor = $this->createDonor('Warung Lain');
-        $category = FoodCategory::create(['nama_kategori' => 'Karbohidrat']);
+        $category = $this->foodCategory('Karbohidrat');
 
         $matchingPost = $this->createFoodPost($donor, $category, 'Nasi Ayam Dusk');
         $otherPost = $this->createFoodPost($otherDonor, $category, 'Sup Sayur Dusk');
@@ -71,7 +71,7 @@ class RecipientClaimsTest extends DuskTestCase
     {
         [$recipientUser, $recipient] = $this->createRecipient();
         $donor = $this->createDonor('Dapur Detail');
-        $category = FoodCategory::create(['nama_kategori' => 'Protein']);
+        $category = $this->foodCategory('Protein');
         $post = $this->createFoodPost($donor, $category, 'Ayam Panggang Dusk');
 
         $claim = $this->createClaim($recipient, $post, [
@@ -145,10 +145,15 @@ class RecipientClaimsTest extends DuskTestCase
         ]);
     }
 
+    private function foodCategory(string $name): FoodCategory
+    {
+        return FoodCategory::firstOrCreate(['nama_kategori' => $name]);
+    }
+
     private function createFoodPost(DonorProfile $donor, FoodCategory $category, string $title): FoodPost
     {
         return FoodPost::create([
-            'judul' => $title,
+            'judul' => $title.' '.Str::lower(Str::random(4)),
             'deskripsi' => 'Makanan untuk pengujian Dusk.',
             'foto' => 'seed/placeholder.webp',
             'jumlah_porsi' => 10,

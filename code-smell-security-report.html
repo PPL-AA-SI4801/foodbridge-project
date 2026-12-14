@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FoodBridge — PHPMD Actionable Code Smells Report</title>
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #475569;
+            --primary: #15803d;
+            --high-bg: #fee2e2;
+            --high-fg: #991b1b;
+            --med-bg: #fef3c7;
+            --med-fg: #92400e;
+            --low-bg: #e0f2fe;
+            --low-fg: #075985;
+            --neutral-bg: #f1f5f9;
+            --neutral-fg: #334155;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        .container {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 28px 20px 64px;
+        }
+        header {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 22px 24px;
+            margin-bottom: 20px;
+        }
+        header h1 {
+            margin: 0 0 6px;
+            font-size: 1.5rem;
+        }
+        header p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 18px;
+        }
+        .card .label {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        .card .value {
+            font-size: 1.85rem;
+            font-weight: 700;
+            margin: 6px 0 4px;
+        }
+        .card .sub {
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+        section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px 22px;
+        }
+        section h2 {
+            margin: 0 0 6px;
+            font-size: 1.15rem;
+        }
+        section .desc {
+            margin: 0 0 14px;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+            align-items: center;
+        }
+        .toolbar input, .toolbar select {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 7px 11px;
+            font-size: 0.88rem;
+            background: #fff;
+            color: var(--text);
+        }
+        .toolbar input { min-width: 260px; flex: 1; max-width: 420px; }
+        .count-pill {
+            font-size: 0.82rem;
+            color: var(--muted);
+            margin-left: auto;
+        }
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.86rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+        th {
+            background: #f1f5f9;
+            font-weight: 600;
+            color: var(--neutral-fg);
+            white-space: nowrap;
+        }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: #f8fafc; }
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.82rem;
+            background: #f1f5f9;
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .b-high { background: var(--high-bg); color: var(--high-fg); }
+        .b-medium { background: var(--med-bg); color: var(--med-fg); }
+        .b-low { background: var(--low-bg); color: var(--low-fg); }
+        .b-neutral { background: var(--neutral-bg); color: var(--neutral-fg); }
+        .pbi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:10px; margin:12px 0; }
+        .pbi-card { border:1px solid var(--border); border-radius:8px; padding:10px 12px; background:#fff; font-size:0.84rem; cursor:pointer; }
+        .pbi-card:hover { background:#f8fafc; }
+        .pbi-card.active { outline:2px solid var(--primary); }
+        .pbi-card b { display:block; font-size:0.86rem; }
+        .pbi-card span { color:var(--muted); font-size:0.78rem; }
+        details.pbi-section { border:1px solid var(--border); border-radius:8px; margin:10px 0; background:#fff; }
+        details.pbi-section summary { padding:10px 14px; cursor:pointer; font-weight:600; font-size:0.9rem; list-style:none; }
+        details.pbi-section summary::-webkit-details-marker { display:none; }
+        details.pbi-section .body { border-top:1px solid var(--border); padding:0 0 6px; }
+        .mini-table { width:100%; border-collapse:collapse; font-size:0.83rem; }
+        .mini-table th, .mini-table td { padding:7px 10px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+        .mini-table th { background:#f1f5f9; }
+        .clean-list { font-size:0.86rem; color:var(--muted); }
+
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>FoodBridge — PHPMD Actionable Code Smells</h1>
+        <p>
+            Branch: <code>main</code> (<code>e2ebe1a</code>) &middot; Generated: 2026-12-13 07:10:36 UTC &middot;
+            Tool: <code>PHPMD 3.0.0</code>
+        </p>
+    </header>
+
+    <div class="cards">
+        <div class="card">
+            <div class="label">Total Actionable Smells</div>
+            <div class="value">54</div>
+            <div class="sub">Across 20 files in <code>app/</code></div>
+        </div>
+                    <div class="card">
+                <div class="label">Complexity &amp; Size</div>
+                <div class="value">20</div>
+                <div class="sub">Findings</div>
+            </div>
+                    <div class="card">
+                <div class="label">Naming</div>
+                <div class="value">15</div>
+                <div class="sub">Findings</div>
+            </div>
+                    <div class="card">
+                <div class="label">Design &amp; Coupling</div>
+                <div class="value">9</div>
+                <div class="sub">Findings</div>
+            </div>
+                    <div class="card">
+                <div class="label">Clean Code</div>
+                <div class="value">8</div>
+                <div class="sub">Findings</div>
+            </div>
+                    <div class="card">
+                <div class="label">Unused Code</div>
+                <div class="value">2</div>
+                <div class="sub">Findings</div>
+            </div>
+            </div>
+
+
+    <section id="pbi-summary" style="margin-bottom:20px">
+        <h2>2. Pembagian per PBI — PIC menyentuh PBI-nya</h2>
+        <p class="desc">Klik kartu PBI untuk memfilter tabel utama. Total 54 temuan. PBI bersih (0 temuan): <code>PBI-01</code>, <code>PBI-02</code>, <code>PBI-08</code>, <code>PBI-09</code>, <code>PBI-13</code>, <code>PBI-18</code>, <code>PBI-19</code>, <code>PBI-22</code>, <code>PBI-23</code>, <code>PBI-24</code>. Distribusi tidak rata mengikuti kepemilikan PBI.</p>
+        <h3 style="font-size:0.95rem;margin:12px 0 4px">Sprint 1</h3>
+        <div class="pbi-grid">
+            <div class="pbi-card" onclick="filterByPBI('PBI-03')"><b>PBI-03 — Alif (6)</b><span>Verifikasi akun Donor/Penerima · #15,16,17,18,19,29</span></div>
+            <div class="pbi-card" onclick="filterByPBI('PBI-04')"><b>PBI-04 — Alif (3)</b><span>Manajemen profil + titik lokasi · #20,43,50</span></div>
+            <div class="pbi-card" onclick="filterByPBI('PBI-05')"><b>PBI-05 — Aqila (2)</b><span>Posting makanan berlebih · #31,32</span></div>
+            <div class="pbi-card" onclick="filterByPBI('PBI-06')"><b>PBI-06 — Aqila (2)</b><span>Katalog real-time + lokasi · #47,54</span></div>
+            <div class="pbi-card" onclick="filterByPBI('PBI-07')"><b>PBI-07 — Isan (1)</b><span>Klaim kuota harian · #46</span></div>
+            <div class="pbi-card" onclick="filterByPBI('PBI-10')"><b>PBI-10 — Farrel (15)</b><span>Request Board · #12,13,14,33-42,48,49</span></div>
+            <div class="pbi-card" onclick="filterByPBI('PBI-20')"><b>PBI-20 — Farrel (1)</b><span>Kelola postingan Donor (CBO kelas) · #30</span></div>
+            <div class="pbi-card" onclick="filterByPBI('PBI-21')"><b>PBI-21 — Emir (2)</b><span>Halaman Klaim Saya · #44,45</span></div>
+        </div>
+        <h3 style="font-size:0.95rem;margin:12px 0 4px">Sprint 2</h3>
+        <div class="pbi-grid">
+            <div class="pbi-card" onclick="filterByPBI('PBI-11')"><b>PBI-11 — Isan (1)</b><span>Metode pengambilan · #52</span></div>
+            <div class="pbi-card" onclick="filterByPBI('PBI-12')"><b>PBI-12 — Afif (1)</b><span>Kode verifikasi mandiri · #53</span></div>
+            <div class="pbi-card" onclick="filterByPBI('PBI-14')"><b>PBI-14 — Emir (1)</b><span>Penanganan laporan · #51</span></div>
+            <div class="pbi-card" onclick="filterByPBI('PBI-15')"><b>PBI-15 — Farrel (7)</b><span>Dashboard Donor · #21-27</span></div>
+            <div class="pbi-card" onclick="filterByPBI('PBI-16')"><b>PBI-16 — Farrel (9)</b><span>Dashboard Admin · #1-9</span></div>
+            <div class="pbi-card" onclick="filterByPBI('PBI-17')"><b>PBI-17 — Aqila (2)</b><span>Ekspor Excel · #10,28</span></div>
+            <div class="pbi-card" onclick="filterByPBI('PBI-25')"><b>PBI-25 — Isan (1)</b><span>Admin kelola postingan · #11</span></div>
+        </div>
+        <h3 style="font-size:0.95rem;margin:12px 0 4px">Beban per orang</h3>
+        <p class="desc" style="margin-bottom:8px">Alif 9 · Aqila 6 · Isan 3 · Afif 1 · Farrel 32 · Emir 3 = 54. Farrel berat karena PBI-10/15/16 memang pusat complexity; Afif/Emir/Isan ringan karena PBI-08/09/13/18/19/22/23/24 bersih.</p>
+        <div class="toolbar" style="margin-bottom:0">
+            <button onclick="resetFilter()" style="border:1px solid var(--border);border-radius:8px;padding:7px 12px;background:#fff;cursor:pointer">Reset filter</button>
+            <span class="count-pill">Klik kartu = filter tabel + breakdown di bawah</span>
+        </div>
+    </section>
+
+    <section id="pbi-breakdown" style="margin-bottom:20px">
+        <h2>3. Breakdown per PBI (otomatis dari tabel utama)</h2>
+        <p class="desc">Dibangkitkan via JS dari <code>#smell-table</code> agar tidak ganda dan selalu sinkron dengan filter.</p>
+        <div id="pbi-sections"></div>
+    </section>
+
+    <section id="phpmd-actionable">
+        <h2>4. PHPMD Actionable Code Smells (54) — tabel utama + kolom PBI/PIC</h2>
+        <p class="desc">
+            Scanned 88 PHP files in <code>app/</code> with rulesets <code>cleancode</code>, <code>codesize</code>, <code>controversial</code>, <code>design</code>, <code>naming</code>, and <code>unusedcode</code> (excluding <code>StaticAccess</code>).
+        </p>
+
+        <div class="toolbar">
+            <input type="search" id="smell-search" placeholder="Filter by file, rule, PBI, PIC, or description..." oninput="filterAll()" />
+            <select id="smell-cat" onchange="filterAll()">
+                <option value="">All Categories</option>
+                                    <option value="Complexity &amp; Size">Complexity &amp; Size</option>
+                                    <option value="Naming">Naming</option>
+                                    <option value="Design &amp; Coupling">Design &amp; Coupling</option>
+                                    <option value="Clean Code">Clean Code</option>
+                                    <option value="Unused Code">Unused Code</option>
+                            </select>
+            
+            <select id="smell-pbi" onchange="filterAll()">
+                <option value="">All PBI</option>
+                <option value="PBI-03">PBI-03</option>
+                <option value="PBI-04">PBI-04</option>
+                <option value="PBI-05">PBI-05</option>
+                <option value="PBI-06">PBI-06</option>
+                <option value="PBI-07">PBI-07</option>
+                <option value="PBI-10">PBI-10</option>
+                <option value="PBI-11">PBI-11</option>
+                <option value="PBI-12">PBI-12</option>
+                <option value="PBI-14">PBI-14</option>
+                <option value="PBI-15">PBI-15</option>
+                <option value="PBI-16">PBI-16</option>
+                <option value="PBI-17">PBI-17</option>
+                <option value="PBI-20">PBI-20</option>
+                <option value="PBI-21">PBI-21</option>
+                <option value="PBI-25">PBI-25</option>
+            </select>
+            <select id="smell-pic" onchange="filterAll()">
+                <option value="">All PIC</option>
+                <option value="Alif">Alif</option>
+                <option value="Aqila">Aqila</option>
+                <option value="Isan">Isan</option>
+                <option value="Afif">Afif</option>
+                <option value="Farrel">Farrel</option>
+                <option value="Emir">Emir</option>
+            </select>
+            <select id="smell-sprint" onchange="filterAll()">
+                <option value="">All Sprints</option>
+                <option value="Sprint 1">Sprint 1</option>
+                <option value="Sprint 2">Sprint 2</option>
+            </select>
+            <span class="count-pill" id="smell-table-count">54 rows</span>
+        </div>
+
+        <div class="table-wrap">
+            <table id="smell-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Category</th>
+                        <th>Rule</th>
+                        <th>File</th>
+                        <th>Line</th>
+                        <th>Description</th>
+                        <th>PBI</th>
+                        <th>PIC</th>
+                    </tr>
+                </thead>
+                <tbody>
+                                                                    <tr data-pbi="PBI-16" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>1</td>
+                            <td><span class="badge b-medium">Design &amp; Coupling</span></td>
+                            <td><code>CouplingBetweenObjects</code></td>
+                            <td><code>app\Http\Controllers\Admin\DashboardController.php</code></td>
+                            <td>24–367</td>
+                            <td>The class DashboardController has a coupling between objects value of 17. Consider to reduce the number of dependencies to 13 or less.</td>
+                                                    <td><code>PBI-16</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-16" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>2</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>CyclomaticComplexity</code></td>
+                            <td><code>app\Http\Controllers\Admin\DashboardController.php</code></td>
+                            <td>31–233</td>
+                            <td>The method index() has a Cyclomatic Complexity of 16. The configured cyclomatic complexity threshold is 10.</td>
+                                                    <td><code>PBI-16</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-16" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>3</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>NPathComplexity</code></td>
+                            <td><code>app\Http\Controllers\Admin\DashboardController.php</code></td>
+                            <td>31–233</td>
+                            <td>The method index() has an NPath complexity of 768. The configured NPath complexity threshold is 200.</td>
+                                                    <td><code>PBI-16</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-16" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>4</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>ExcessiveMethodLength</code></td>
+                            <td><code>app\Http\Controllers\Admin\DashboardController.php</code></td>
+                            <td>31–233</td>
+                            <td>The method index() has 203 lines of code. Current threshold is set to 100. Avoid really long methods.</td>
+                                                    <td><code>PBI-16</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-16" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>5</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>LongVariable</code></td>
+                            <td><code>app\Http\Controllers\Admin\DashboardController.php</code></td>
+                            <td>118</td>
+                            <td>Avoid excessively long variable names like $totalPortionsDistributed. Keep variable name length under 20.</td>
+                                                    <td><code>PBI-16</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-16" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>6</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>LongVariable</code></td>
+                            <td><code>app\Http\Controllers\Admin\DashboardController.php</code></td>
+                            <td>120</td>
+                            <td>Avoid excessively long variable names like $helpedRecipientsCount. Keep variable name length under 20.</td>
+                                                    <td><code>PBI-16</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-16" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>7</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>LongVariable</code></td>
+                            <td><code>app\Http\Controllers\Admin\DashboardController.php</code></td>
+                            <td>121</td>
+                            <td>Avoid excessively long variable names like $estimatedBeneficiaries. Keep variable name length under 20.</td>
+                                                    <td><code>PBI-16</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-16" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>8</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>LongVariable</code></td>
+                            <td><code>app\Http\Controllers\Admin\DashboardController.php</code></td>
+                            <td>128</td>
+                            <td>Avoid excessively long variable names like $activeRecipientsCount. Keep variable name length under 20.</td>
+                                                    <td><code>PBI-16</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-16" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>9</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>LongVariable</code></td>
+                            <td><code>app\Http\Controllers\Admin\DashboardController.php</code></td>
+                            <td>209</td>
+                            <td>Avoid excessively long variable names like $recentCompletedClaims. Keep variable name length under 20.</td>
+                                                    <td><code>PBI-16</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-17" data-pic="Aqila" data-sprint="Sprint 2">
+                            <td>10</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>CyclomaticComplexity</code></td>
+                            <td><code>app\Http\Controllers\Admin\DashboardController.php</code></td>
+                            <td>279–328</td>
+                            <td>The method validatedReportPeriod() has a Cyclomatic Complexity of 12. The configured cyclomatic complexity threshold is 10.</td>
+                                                    <td><code>PBI-17</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Aqila</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-25" data-pic="Isan" data-sprint="Sprint 2">
+                            <td>11</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>ShortVariable</code></td>
+                            <td><code>app\Http\Controllers\Admin\FoodPostController.php</code></td>
+                            <td>50</td>
+                            <td>Avoid variables with short names like $d. Configured minimum length is 3.</td>
+                                                    <td><code>PBI-25</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Isan</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>12</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>ShortVariable</code></td>
+                            <td><code>app\Http\Controllers\Admin\RequestBoardController.php</code></td>
+                            <td>47</td>
+                            <td>Avoid variables with short names like $r. Configured minimum length is 3.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>13</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>ShortVariable</code></td>
+                            <td><code>app\Http\Controllers\Admin\RequestBoardController.php</code></td>
+                            <td>48</td>
+                            <td>Avoid variables with short names like $d. Configured minimum length is 3.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>14</td>
+                            <td><span class="badge b-medium">Unused Code</span></td>
+                            <td><code>UnusedFormalParameter</code></td>
+                            <td><code>app\Http\Controllers\Admin\RequestBoardController.php</code></td>
+                            <td>86</td>
+                            <td>Avoid unused parameters such as &#039;$request&#039;.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-03" data-pic="Alif" data-sprint="Sprint 1">
+                            <td>15</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>NPathComplexity</code></td>
+                            <td><code>app\Http\Controllers\Admin\VerificationController.php</code></td>
+                            <td>73–141</td>
+                            <td>The method approve() has an NPath complexity of 256. The configured NPath complexity threshold is 200.</td>
+                                                    <td><code>PBI-03</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Alif</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-03" data-pic="Alif" data-sprint="Sprint 1">
+                            <td>16</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>LongVariable</code></td>
+                            <td><code>app\Http\Controllers\Auth\AuthenticatedSessionController.php</code></td>
+                            <td>23</td>
+                            <td>Avoid excessively long variable names like $pendingVerificationUser. Keep variable name length under 20.</td>
+                                                    <td><code>PBI-03</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Alif</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-03" data-pic="Alif" data-sprint="Sprint 1">
+                            <td>17</td>
+                            <td><span class="badge b-medium">Design &amp; Coupling</span></td>
+                            <td><code>CouplingBetweenObjects</code></td>
+                            <td><code>app\Http\Controllers\Auth\RegisteredUserController.php</code></td>
+                            <td>21–133</td>
+                            <td>The class RegisteredUserController has a coupling between objects value of 14. Consider to reduce the number of dependencies to 13 or less.</td>
+                                                    <td><code>PBI-03</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Alif</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-03" data-pic="Alif" data-sprint="Sprint 1">
+                            <td>18</td>
+                            <td><span class="badge b-low">Clean Code</span></td>
+                            <td><code>ElseExpression</code></td>
+                            <td><code>app\Http\Controllers\Auth\RegisteredUserController.php</code></td>
+                            <td>65–71</td>
+                            <td>The method store uses an else expression. Else clauses are basically not necessary and you can simplify the code by not using them.</td>
+                                                    <td><code>PBI-03</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Alif</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-03" data-pic="Alif" data-sprint="Sprint 1">
+                            <td>19</td>
+                            <td><span class="badge b-medium">Design &amp; Coupling</span></td>
+                            <td><code>CouplingBetweenObjects</code></td>
+                            <td><code>app\Http\Controllers\Auth\VerificationStatusController.php</code></td>
+                            <td>22–161</td>
+                            <td>The class VerificationStatusController has a coupling between objects value of 14. Consider to reduce the number of dependencies to 13 or less.</td>
+                                                    <td><code>PBI-03</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Alif</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-04" data-pic="Alif" data-sprint="Sprint 1">
+                            <td>20</td>
+                            <td><span class="badge b-medium">Design &amp; Coupling</span></td>
+                            <td><code>NumberOfChildren</code></td>
+                            <td><code>app\Http\Controllers\Controller.php</code></td>
+                            <td>5–8</td>
+                            <td>The class Controller has 24 children. Consider to rebalance this class hierarchy to keep number of children at 15 or less.</td>
+                                                    <td><code>PBI-04</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Alif</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-15" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>21</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>CyclomaticComplexity</code></td>
+                            <td><code>app\Http\Controllers\DashboardController.php</code></td>
+                            <td>26–233</td>
+                            <td>The method donor() has a Cyclomatic Complexity of 17. The configured cyclomatic complexity threshold is 10.</td>
+                                                    <td><code>PBI-15</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-15" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>22</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>NPathComplexity</code></td>
+                            <td><code>app\Http\Controllers\DashboardController.php</code></td>
+                            <td>26–233</td>
+                            <td>The method donor() has an NPath complexity of 1536. The configured NPath complexity threshold is 200.</td>
+                                                    <td><code>PBI-15</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-15" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>23</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>ExcessiveMethodLength</code></td>
+                            <td><code>app\Http\Controllers\DashboardController.php</code></td>
+                            <td>26–233</td>
+                            <td>The method donor() has 208 lines of code. Current threshold is set to 100. Avoid really long methods.</td>
+                                                    <td><code>PBI-15</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-15" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>24</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>LongVariable</code></td>
+                            <td><code>app\Http\Controllers\DashboardController.php</code></td>
+                            <td>137</td>
+                            <td>Avoid excessively long variable names like $totalPortionsDistributed. Keep variable name length under 20.</td>
+                                                    <td><code>PBI-15</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-15" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>25</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>LongVariable</code></td>
+                            <td><code>app\Http\Controllers\DashboardController.php</code></td>
+                            <td>139</td>
+                            <td>Avoid excessively long variable names like $helpedRecipientsCount. Keep variable name length under 20.</td>
+                                                    <td><code>PBI-15</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-15" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>26</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>LongVariable</code></td>
+                            <td><code>app\Http\Controllers\DashboardController.php</code></td>
+                            <td>140</td>
+                            <td>Avoid excessively long variable names like $estimatedBeneficiaries. Keep variable name length under 20.</td>
+                                                    <td><code>PBI-15</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-15" data-pic="Farrel" data-sprint="Sprint 2">
+                            <td>27</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>LongVariable</code></td>
+                            <td><code>app\Http\Controllers\DashboardController.php</code></td>
+                            <td>212</td>
+                            <td>Avoid excessively long variable names like $recentCompletedClaims. Keep variable name length under 20.</td>
+                                                    <td><code>PBI-15</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-17" data-pic="Aqila" data-sprint="Sprint 2">
+                            <td>28</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>CyclomaticComplexity</code></td>
+                            <td><code>app\Http\Controllers\DashboardController.php</code></td>
+                            <td>290–339</td>
+                            <td>The method validatedReportPeriod() has a Cyclomatic Complexity of 12. The configured cyclomatic complexity threshold is 10.</td>
+                                                    <td><code>PBI-17</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Aqila</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-03" data-pic="Alif" data-sprint="Sprint 1">
+                            <td>29</td>
+                            <td><span class="badge b-medium">Design &amp; Coupling</span></td>
+                            <td><code>CouplingBetweenObjects</code></td>
+                            <td><code>app\Http\Controllers\DocumentCompletenessController.php</code></td>
+                            <td>21–138</td>
+                            <td>The class DocumentCompletenessController has a coupling between objects value of 15. Consider to reduce the number of dependencies to 13 or less.</td>
+                                                    <td><code>PBI-03</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Alif</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-20" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>30</td>
+                            <td><span class="badge b-medium">Design &amp; Coupling</span></td>
+                            <td><code>CouplingBetweenObjects</code></td>
+                            <td><code>app\Http\Controllers\Donor\FoodPostController.php</code></td>
+                            <td>25–313</td>
+                            <td>The class FoodPostController has a coupling between objects value of 18. Consider to reduce the number of dependencies to 13 or less.</td>
+                                                    <td><code>PBI-20</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-05" data-pic="Aqila" data-sprint="Sprint 1">
+                            <td>31</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>CyclomaticComplexity</code></td>
+                            <td><code>app\Http\Controllers\Donor\FoodPostController.php</code></td>
+                            <td>69–171</td>
+                            <td>The method store() has a Cyclomatic Complexity of 11. The configured cyclomatic complexity threshold is 10.</td>
+                                                    <td><code>PBI-05</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Aqila</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-05" data-pic="Aqila" data-sprint="Sprint 1">
+                            <td>32</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>ExcessiveMethodLength</code></td>
+                            <td><code>app\Http\Controllers\Donor\FoodPostController.php</code></td>
+                            <td>69–171</td>
+                            <td>The method store() has 103 lines of code. Current threshold is set to 100. Avoid really long methods.</td>
+                                                    <td><code>PBI-05</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Aqila</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>33</td>
+                            <td><span class="badge b-medium">Design &amp; Coupling</span></td>
+                            <td><code>CouplingBetweenObjects</code></td>
+                            <td><code>app\Http\Controllers\Donor\RequestBoardController.php</code></td>
+                            <td>24–321</td>
+                            <td>The class RequestBoardController has a coupling between objects value of 17. Consider to reduce the number of dependencies to 13 or less.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>34</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>CyclomaticComplexity</code></td>
+                            <td><code>app\Http\Controllers\Donor\RequestBoardController.php</code></td>
+                            <td>29–144</td>
+                            <td>The method index() has a Cyclomatic Complexity of 13. The configured cyclomatic complexity threshold is 10.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>35</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>NPathComplexity</code></td>
+                            <td><code>app\Http\Controllers\Donor\RequestBoardController.php</code></td>
+                            <td>29–144</td>
+                            <td>The method index() has an NPath complexity of 576. The configured NPath complexity threshold is 200.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>36</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>ExcessiveMethodLength</code></td>
+                            <td><code>app\Http\Controllers\Donor\RequestBoardController.php</code></td>
+                            <td>29–144</td>
+                            <td>The method index() has 116 lines of code. Current threshold is set to 100. Avoid really long methods.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>37</td>
+                            <td><span class="badge b-low">Clean Code</span></td>
+                            <td><code>ElseExpression</code></td>
+                            <td><code>app\Http\Controllers\Donor\RequestBoardController.php</code></td>
+                            <td>61–63</td>
+                            <td>The method index uses an else expression. Else clauses are basically not necessary and you can simplify the code by not using them.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>38</td>
+                            <td><span class="badge b-low">Clean Code</span></td>
+                            <td><code>ElseExpression</code></td>
+                            <td><code>app\Http\Controllers\Donor\RequestBoardController.php</code></td>
+                            <td>72–74</td>
+                            <td>The method index uses an else expression. Else clauses are basically not necessary and you can simplify the code by not using them.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>39</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>ShortVariable</code></td>
+                            <td><code>app\Http\Controllers\Donor\RequestBoardController.php</code></td>
+                            <td>84</td>
+                            <td>Avoid variables with short names like $r. Configured minimum length is 3.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>40</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>CyclomaticComplexity</code></td>
+                            <td><code>app\Http\Controllers\Donor\RequestBoardController.php</code></td>
+                            <td>150–264</td>
+                            <td>The method fulfil() has a Cyclomatic Complexity of 14. The configured cyclomatic complexity threshold is 10.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>41</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>NPathComplexity</code></td>
+                            <td><code>app\Http\Controllers\Donor\RequestBoardController.php</code></td>
+                            <td>150–264</td>
+                            <td>The method fulfil() has an NPath complexity of 1165. The configured NPath complexity threshold is 200.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>42</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>ExcessiveMethodLength</code></td>
+                            <td><code>app\Http\Controllers\Donor\RequestBoardController.php</code></td>
+                            <td>150–264</td>
+                            <td>The method fulfil() has 115 lines of code. Current threshold is set to 100. Avoid really long methods.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-04" data-pic="Alif" data-sprint="Sprint 1">
+                            <td>43</td>
+                            <td><span class="badge b-low">Clean Code</span></td>
+                            <td><code>ElseExpression</code></td>
+                            <td><code>app\Http\Controllers\ProfileController.php</code></td>
+                            <td>58–66</td>
+                            <td>The method update uses an else expression. Else clauses are basically not necessary and you can simplify the code by not using them.</td>
+                                                    <td><code>PBI-04</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Alif</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-21" data-pic="Emir" data-sprint="Sprint 1">
+                            <td>44</td>
+                            <td><span class="badge b-medium">Design &amp; Coupling</span></td>
+                            <td><code>CouplingBetweenObjects</code></td>
+                            <td><code>app\Http\Controllers\Recipient\ClaimController.php</code></td>
+                            <td>21–161</td>
+                            <td>The class ClaimController has a coupling between objects value of 15. Consider to reduce the number of dependencies to 13 or less.</td>
+                                                    <td><code>PBI-21</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Emir</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-21" data-pic="Emir" data-sprint="Sprint 1">
+                            <td>45</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>CyclomaticComplexity</code></td>
+                            <td><code>app\Http\Controllers\Recipient\ClaimController.php</code></td>
+                            <td>23–69</td>
+                            <td>The method index() has a Cyclomatic Complexity of 11. The configured cyclomatic complexity threshold is 10.</td>
+                                                    <td><code>PBI-21</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Emir</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-07" data-pic="Isan" data-sprint="Sprint 1">
+                            <td>46</td>
+                            <td><span class="badge b-medium">Unused Code</span></td>
+                            <td><code>UnusedLocalVariable</code></td>
+                            <td><code>app\Http\Controllers\Recipient\ClaimController.php</code></td>
+                            <td>120</td>
+                            <td>Avoid unused local variables such as &#039;$claim&#039;.</td>
+                                                    <td><code>PBI-07</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Isan</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-06" data-pic="Aqila" data-sprint="Sprint 1">
+                            <td>47</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>ExcessiveMethodLength</code></td>
+                            <td><code>app\Http\Controllers\Recipient\FoodCatalogController.php</code></td>
+                            <td>21–156</td>
+                            <td>The method index() has 136 lines of code. Current threshold is set to 100. Avoid really long methods.</td>
+                                                    <td><code>PBI-06</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Aqila</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>48</td>
+                            <td><span class="badge b-medium">Design &amp; Coupling</span></td>
+                            <td><code>CouplingBetweenObjects</code></td>
+                            <td><code>app\Http\Controllers\Recipient\FoodRequestController.php</code></td>
+                            <td>22–268</td>
+                            <td>The class FoodRequestController has a coupling between objects value of 15. Consider to reduce the number of dependencies to 13 or less.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-10" data-pic="Farrel" data-sprint="Sprint 1">
+                            <td>49</td>
+                            <td><span class="badge b-low">Clean Code</span></td>
+                            <td><code>ElseExpression</code></td>
+                            <td><code>app\Http\Controllers\Recipient\FoodRequestController.php</code></td>
+                            <td>50–52</td>
+                            <td>The method index uses an else expression. Else clauses are basically not necessary and you can simplify the code by not using them.</td>
+                                                    <td><code>PBI-10</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Farrel</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-04" data-pic="Alif" data-sprint="Sprint 1">
+                            <td>50</td>
+                            <td><span class="badge b-low">Clean Code</span></td>
+                            <td><code>ElseExpression</code></td>
+                            <td><code>app\Http\Requests\ProfileUpdateRequest.php</code></td>
+                            <td>47–50</td>
+                            <td>The method rules uses an else expression. Else clauses are basically not necessary and you can simplify the code by not using them.</td>
+                                                    <td><code>PBI-04</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Alif</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-14" data-pic="Emir" data-sprint="Sprint 2">
+                            <td>51</td>
+                            <td><span class="badge b-low">Clean Code</span></td>
+                            <td><code>BooleanArgumentFlag</code></td>
+                            <td><code>app\Services\Admin\ReportHandlingService.php</code></td>
+                            <td>132</td>
+                            <td>The method resolve has a boolean flag argument $blockDonor, which is a certain sign of a Single Responsibility Principle violation.</td>
+                                                    <td><code>PBI-14</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Emir</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-11" data-pic="Isan" data-sprint="Sprint 2">
+                            <td>52</td>
+                            <td><span class="badge b-high">Complexity &amp; Size</span></td>
+                            <td><code>CyclomaticComplexity</code></td>
+                            <td><code>app\Services\ClaimPickupService.php</code></td>
+                            <td>25–123</td>
+                            <td>The method choosePickupMethod() has a Cyclomatic Complexity of 19. The configured cyclomatic complexity threshold is 10.</td>
+                                                    <td><code>PBI-11</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Isan</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-12" data-pic="Afif" data-sprint="Sprint 2">
+                            <td>53</td>
+                            <td><span class="badge b-low">Clean Code</span></td>
+                            <td><code>ElseExpression</code></td>
+                            <td><code>app\Services\ClaimPickupService.php</code></td>
+                            <td>77–85</td>
+                            <td>The method choosePickupMethod uses an else expression. Else clauses are basically not necessary and you can simplify the code by not using them.</td>
+                                                    <td><code>PBI-12</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 2</span></td>
+                            <td><b>Afif</b></td>
+                        </tr>
+                                                                    <tr data-pbi="PBI-06" data-pic="Aqila" data-sprint="Sprint 1">
+                            <td>54</td>
+                            <td><span class="badge b-neutral">Naming</span></td>
+                            <td><code>ShortVariable</code></td>
+                            <td><code>app\Support\Geo.php</code></td>
+                            <td>41</td>
+                            <td>Avoid variables with short names like $a. Configured minimum length is 3.</td>
+                                                    <td><code>PBI-06</code><br/><span style="color:var(--muted);font-size:0.75rem">Sprint 1</span></td>
+                            <td><b>Aqila</b></td>
+                        </tr>
+                                    </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<script>
+function filterTable(tableId, searchInputId, selectId, categoryColIdx) { filterAll(); }
+function filterAll() {
+    const q = (document.getElementById('smell-search')?.value || '').toLowerCase().trim();
+    const cat = (document.getElementById('smell-cat')?.value || '').toLowerCase().trim();
+    const pbi = (document.getElementById('smell-pbi')?.value || '').toLowerCase().trim();
+    const pic = (document.getElementById('smell-pic')?.value || '').toLowerCase().trim();
+    const sprint = (document.getElementById('smell-sprint')?.value || '').toLowerCase().trim();
+    const table = document.getElementById('smell-table');
+    const rows = table.querySelectorAll('tbody tr');
+    let visible = 0;
+    rows.forEach((row) => {
+        const text = row.innerText.toLowerCase();
+        const catText = (row.cells[1]?.innerText || '').toLowerCase().trim();
+        const rowPbi = (row.dataset.pbi || '').toLowerCase();
+        const rowPic = (row.dataset.pic || '').toLowerCase();
+        const rowSprint = (row.dataset.sprint || '').toLowerCase();
+        const ok = (!q || text.includes(q)) && (!cat || catText === cat) && (!pbi || rowPbi === pbi) && (!pic || rowPic === pic) && (!sprint || rowSprint === sprint);
+        row.style.display = ok ? '' : 'none';
+        if (ok) visible++;
+    });
+    const countEl = document.getElementById('smell-table-count');
+    if (countEl) countEl.textContent = visible + ' rows';
+    document.querySelectorAll('.pbi-card').forEach(c => c.classList.remove('active'));
+    buildBreakdown();
+}
+function filterByPBI(pbi) {
+    const sel = document.getElementById('smell-pbi');
+    if (sel) sel.value = pbi;
+    const s = document.getElementById('smell-search');
+    if (s) s.value = '';
+    filterAll();
+    document.getElementById('phpmd-actionable')?.scrollIntoView({behavior:'smooth', block:'start'});
+}
+function resetFilter() {
+    for (const id of ['smell-search','smell-cat','smell-pbi','smell-pic','smell-sprint']) {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    }
+    filterAll();
+}
+const PBI_META = {
+ 'PBI-03':['Alif','Sprint 1','Verifikasi akun Donor/Penerima'],
+ 'PBI-04':['Alif','Sprint 1','Manajemen profil + titik lokasi'],
+ 'PBI-05':['Aqila','Sprint 1','Posting makanan berlebih'],
+ 'PBI-06':['Aqila','Sprint 1','Katalog real-time lokasi terdekat'],
+ 'PBI-07':['Isan','Sprint 1','Klaim kuota harian'],
+ 'PBI-10':['Farrel','Sprint 1','Request Board'],
+ 'PBI-20':['Farrel','Sprint 1','Kelola postingan Donor'],
+ 'PBI-21':['Emir','Sprint 1','Halaman Klaim Saya'],
+ 'PBI-11':['Isan','Sprint 2','Metode pengambilan'],
+ 'PBI-12':['Afif','Sprint 2','Kode verifikasi mandiri'],
+ 'PBI-14':['Emir','Sprint 2','Penanganan laporan'],
+ 'PBI-15':['Farrel','Sprint 2','Dashboard Donor'],
+ 'PBI-16':['Farrel','Sprint 2','Dashboard Admin'],
+ 'PBI-17':['Aqila','Sprint 2','Ekspor Excel'],
+ 'PBI-25':['Isan','Sprint 2','Admin kelola postingan']
+};
+function buildBreakdown() {
+    const wrap = document.getElementById('pbi-sections');
+    if (!wrap) return;
+    const rows = [...document.querySelectorAll('#smell-table tbody tr')].filter(r => r.style.display !== 'none');
+    const byPbi = {};
+    rows.forEach(r => { const k = r.dataset.pbi || '?'; (byPbi[k] = byPbi[k] || []).push(r); });
+    const order = Object.keys(PBI_META).filter(k => byPbi[k]);
+    Object.keys(byPbi).filter(k => !PBI_META[k]).forEach(k => order.push(k));
+    if (!order.length) { wrap.innerHTML = '<p class="clean-list">Tidak ada baris sesuai filter.</p>'; return; }
+    wrap.innerHTML = order.map(pbi => {
+        const meta = PBI_META[pbi] || ['?','?','?'];
+        const items = byPbi[pbi].map(r => {
+            const c = r.cells;
+            return `<tr><td>${c[0].innerText}</td><td>${c[1].innerText}</td><td>${c[2].innerHTML}</td><td>${c[3].innerHTML}</td><td>${c[4].innerText}</td><td>${c[5].innerText}</td></tr>`;
+        }).join('');
+        return `<details class="pbi-section" open><summary>${pbi} — ${meta[0]} · ${meta[1]} · ${byPbi[pbi].length} temuan — ${meta[2]}</summary><div class="body"><div class="table-wrap" style="border:none;border-radius:0"><table class="mini-table"><thead><tr><th>#</th><th>Category</th><th>Rule</th><th>File</th><th>Line</th><th>Description</th></tr></thead><tbody>${items}</tbody></table></div></div></details>`;
+    }).join('');
+}
+document.addEventListener('DOMContentLoaded', buildBreakdown);
+</script>
+</body>
+</html>

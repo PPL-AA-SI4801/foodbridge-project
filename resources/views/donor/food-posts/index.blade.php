@@ -75,22 +75,36 @@
                                         {{ __('dari') }} {{ $foodPost->jumlah_porsi }}
                                     </td>
                                     <td class="px-6 py-4 text-muted-foreground">{{ $foodPost->batas_konsumsi->format('d/m/Y H:i') }}</td>
-                                    <td class="px-6 py-4"><x-status-badge :status="$foodPost->status" /></td>
                                     <td class="px-6 py-4">
-                                        <div class="flex items-center justify-end gap-3">
-                                            <a href="{{ route('donor.food-posts.edit', $foodPost) }}" class="font-medium text-primary hover:text-primary/80">
-                                                {{ __('Ubah') }}
-                                            </a>
+                                        <x-status-badge :status="$foodPost->status" />
+                                        @if ($foodPost->isWithdrawn() && $foodPost->alasan_penarikan)
+                                            <p class="mt-2 max-w-xs rounded-md border border-[#FCA5A5] bg-[#FEE2E2]/60 px-2.5 py-1.5 text-xs text-[#991B1B]" dusk="donor-withdrawal-reason-{{ $foodPost->id }}">
+                                                <span class="font-semibold">Alasan penarikan:</span>
+                                                {{ $foodPost->alasan_penarikan }}
+                                            </p>
+                                        @endif
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        @if ($foodPost->isWithdrawn())
+                                            <div class="flex items-center justify-end">
+                                                <span class="text-xs font-medium text-muted-foreground">Hanya baca</span>
+                                            </div>
+                                        @else
+                                            <div class="flex items-center justify-end gap-3">
+                                                <a href="{{ route('donor.food-posts.edit', $foodPost) }}" class="font-medium text-primary hover:text-primary/80">
+                                                    {{ __('Ubah') }}
+                                                </a>
 
-                                            <form method="POST" action="{{ route('donor.food-posts.destroy', $foodPost) }}" onsubmit="return confirm('{{ __('Hapus postingan ini?') }}');">
-                                                @csrf
-                                                @method('DELETE')
+                                                <form method="POST" action="{{ route('donor.food-posts.destroy', $foodPost) }}" onsubmit="return confirm('{{ __('Hapus postingan ini?') }}');">
+                                                    @csrf
+                                                    @method('DELETE')
 
-                                                <button type="submit" class="font-medium text-destructive hover:text-destructive/80">
-                                                    {{ __('Hapus') }}
-                                                </button>
-                                            </form>
-                                        </div>
+                                                    <button type="submit" class="font-medium text-destructive hover:text-destructive/80">
+                                                        {{ __('Hapus') }}
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        @endif
                                     </td>
                                 </tr>
                             @endforeach

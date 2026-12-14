@@ -3,8 +3,10 @@
 namespace App\Services\Admin;
 
 use App\Enums\AccountStatus;
+use App\Enums\NotificationType;
 use App\Enums\Role;
 use App\Models\DonorProfile;
+use App\Models\InAppNotification;
 use App\Models\RecipientProfile;
 use App\Models\User;
 use DomainException;
@@ -136,6 +138,50 @@ class UserManagementService
             foreach ($documentPaths as $path) {
                 Storage::disk('local')->delete($path);
             }
+        });
+    }
+
+    /**
+     * Block an active Donor or Penerima account with a required reason.
+     *
+     * The reason is stored in the in-app notification message so the existing
+     * notifications table acts as the audit trail (no schema change).
+     *
+     * @return string One of "blocked", "not_blockable", "already_blocked", or "not_active".
+     */
+    public function block(User $user, string $alasan): string
+    {
+        // Keep the composed notification message within notifications.pesan (varchar 255).
+        $alasan = mb_substr(trim($alasan), 0, 200);
+
+        return DB::transaction(function () use ($user, $alasan): string {
+            $locked = User::query()->lockForUpdate()->findOrFail($user->id);
+
+            if (! $locked->hasRole(Role::Donor, Role::Penerima)) {
+                return 'not_blockable';
+            }
+
+            if ($locked->status_akun === AccountStatus::Diblokir) {
+                return 'already_blocked';
+            }
+
+            if ($locked->status_akun !== AccountStatus::Aktif) {
+                return 'not_active';
+            }
+
+            $locked->update(['status_akun' => AccountStatus::Diblokir]);
+
+            InAppNotification::create([
+                'user_id' => $locked->id,
+                'judul' => 'Akun Anda Diblokir',
+                'pesan' => sprintf('Akun Anda telah diblokir oleh administrator. Alasan: %s', $alasan),
+                'tipe' => NotificationType::Account->value,
+            ]);
+
+            // End any browser session that belongs to the blocked account immediately.
+            DB::table('sessions')->where('user_id', $locked->id)->delete();
+
+            return 'blocked';
         });
     }
 
