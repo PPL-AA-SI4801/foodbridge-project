@@ -153,9 +153,17 @@ class PickupMethodTest extends DuskTestCase
     {
         $argv = $_SERVER['argv'] ?? [];
 
-        foreach ($argv as $arg) {
-            if (str_starts_with($arg, '--filter=') || $arg === '--filter') {
-                return false;
+        foreach ($argv as $index => $arg) {
+            if (str_starts_with($arg, '--filter=')) {
+                $value = substr($arg, strlen('--filter='));
+
+                return ! (str_contains($value, 'test_') || str_contains($value, 'tc_11') || str_contains($value, '::'));
+            }
+
+            if ($arg === '--filter' && isset($argv[$index + 1])) {
+                $value = $argv[$index + 1];
+
+                return ! (str_contains($value, 'test_') || str_contains($value, 'tc_11') || str_contains($value, '::'));
             }
         }
 
@@ -207,7 +215,8 @@ class PickupMethodTest extends DuskTestCase
         $recipientProfile = $user->recipientProfile;
 
         // 3. Login Akun Baru via form UI
-        $browser->type('@login-email', $email)
+        $browser->visit('/login')
+            ->type('@login-email', $email)
             ->type('@login-password', $password)
             ->pause($this->stepDelayMs())
             ->press('@login-submit')
