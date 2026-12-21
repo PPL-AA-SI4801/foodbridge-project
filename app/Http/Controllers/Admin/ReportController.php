@@ -91,7 +91,9 @@ class ReportController extends Controller
                 && ! $donorWasBlocked
                 && $donorUser->status_akun !== AccountStatus::Aktif;
 
-            $this->reports->resolve($report, $data['tindak_lanjut'], $blockDonor);
+            $blockDonor
+                ? $this->reports->resolveAndBlockDonor($report, $data['tindak_lanjut'])
+                : $this->reports->resolve($report, $data['tindak_lanjut']);
 
             return redirect()
                 ->route('admin.reports.index')

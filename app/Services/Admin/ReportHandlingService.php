@@ -125,35 +125,38 @@ class ReportHandlingService
     }
 
     /**
-     * Finish a report with a follow-up note and optionally block the donor account.
+     * Finish a proven report with a follow-up note.
      *
      * @throws DomainException when the report is already finished.
      */
-    public function resolve(FoodReview $report, string $tindakLanjut, bool $blockDonor = false): FoodReview
+    public function resolve(FoodReview $report, string $tindakLanjut): FoodReview
     {
-        return DB::transaction(function () use ($report, $tindakLanjut, $blockDonor): FoodReview {
-            $locked = $this->lockReport($report);
+        return DB::transaction(function () use ($report, $tindakLanjut): FoodReview {
+            $locked = $this->completeReport($report, $tindakLanjut);
 
-            $locked->update([
-                'status_penanganan' => ReportStatus::SELESAI,
-                'tindak_lanjut' => trim($tindakLanjut),
-            ]);
+            $this->notifyResolved($locked);
 
-            $locked->loadMissing(['claim.post.donor.user', 'claim.recipient']);
+            return $locked->refresh();
+        });
+    }
 
-            if ($blockDonor) {
-                $donorUser = $locked->claim?->post?->donor?->user;
+    /**
+     * Finish a proven report and block the donor account (UC-12 A2).
+     *
+     * @throws DomainException when the report is already finished.
+     */
+    public function resolveAndBlockDonor(FoodReview $report, string $tindakLanjut): FoodReview
+    {
+        return DB::transaction(function () use ($report, $tindakLanjut): FoodReview {
+            $locked = $this->completeReport($report, $tindakLanjut);
 
-                if ($donorUser !== null) {
-                    $this->users->block($donorUser, $tindakLanjut);
-                }
+            $donorUser = $locked->claim?->post?->donor?->user;
+
+            if ($donorUser !== null) {
+                $this->users->block($donorUser, $tindakLanjut);
             }
 
-            $this->notifyReporter(
-                $locked,
-                'Laporan Selesai Ditangani',
-                'Laporan Anda untuk makanan "'.$this->foodTitle($locked).'" telah selesai ditangani oleh administrator.',
-            );
+            $this->notifyResolved($locked);
 
             return $locked->refresh();
         });
@@ -226,6 +229,37 @@ class ReportHandlingService
         }
 
         return $locked;
+    }
+
+    /**
+     * Lock an unfinished report, mark it finished, and save the follow-up note.
+     *
+     * @throws DomainException when the report is already finished.
+     */
+    private function completeReport(FoodReview $report, string $tindakLanjut): FoodReview
+    {
+        $locked = $this->lockReport($report);
+
+        $locked->update([
+            'status_penanganan' => ReportStatus::SELESAI,
+            'tindak_lanjut' => trim($tindakLanjut),
+        ]);
+
+        $locked->loadMissing(['claim.post.donor.user', 'claim.recipient']);
+
+        return $locked;
+    }
+
+    /**
+     * Tell the reporting recipient that their report has been handled.
+     */
+    private function notifyResolved(FoodReview $report): void
+    {
+        $this->notifyReporter(
+            $report,
+            'Laporan Selesai Ditangani',
+            'Laporan Anda untuk makanan "'.$this->foodTitle($report).'" telah selesai ditangani oleh administrator.',
+        );
     }
 
     /**
