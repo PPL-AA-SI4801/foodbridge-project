@@ -562,10 +562,11 @@ class PickupMethodTest extends DuskTestCase
             // 1. Login Penerima 1, buka halaman Klaim Saya, periksa klaim berstatus Menunggu dan Ditolak
             $browser->loginAs($recipientUser)
                 ->visit('/recipient/claims')
-                // 2. Verifikasi UI tabel: tombol yang tersedia hanya tombol "Detail", tombol hijau "Pilih Metode" tidak ditampilkan
+                // 2. Verifikasi UI tabel: tombol yang tersedia hanya tombol ikon "Detail" (title="Detail"), tombol "Pilih Metode" tidak ditampilkan
                 ->waitFor('@claim-detail-'.$claimPending->id)
                 ->pause($this->stepDelayMs())
-                ->assertSeeIn('@claim-detail-'.$claimPending->id, 'Detail')
+                ->assertAttribute('@claim-detail-'.$claimPending->id, 'title', 'Detail')
+                ->assertDontSeeIn('@claim-detail-'.$claimPending->id, 'Pilih Metode')
                 // 3. Buka modal detail pada kedua klaim tersebut dan verifikasi formulir pemilihan metode tidak tersedia
                 ->click('@claim-detail-'.$claimPending->id)
                 ->waitFor('@claim-detail-modal-'.$claimPending->id)
@@ -574,7 +575,8 @@ class PickupMethodTest extends DuskTestCase
                 ->visit('/recipient/claims')
                 ->waitFor('@claim-detail-'.$claimRejected->id)
                 ->pause($this->stepDelayMs())
-                ->assertSeeIn('@claim-detail-'.$claimRejected->id, 'Detail')
+                ->assertAttribute('@claim-detail-'.$claimRejected->id, 'title', 'Detail')
+                ->assertDontSeeIn('@claim-detail-'.$claimRejected->id, 'Pilih Metode')
                 ->click('@claim-detail-'.$claimRejected->id)
                 ->waitFor('@claim-detail-modal-'.$claimRejected->id)
                 ->pause($this->stepDelayMs())
