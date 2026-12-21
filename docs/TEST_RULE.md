@@ -20,8 +20,8 @@ Setup sekali:
 
 ```sh
 mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS foodbridge_dusk CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-php artisan migrate --env=dusk
-php artisan migrate:status --env=dusk
+php artisan migrate --env=dusk.local
+php artisan migrate:status --env=dusk.local
 # bandingkan dengan:
 php artisan migrate:status
 ```
@@ -46,7 +46,7 @@ Harus `OK` (tidak ada yang ketemu).
 
 ```sh
 # terminal 1 — serve dengan env Dusk agar app baca foodbridge_dusk
-php artisan serve --env=dusk
+php artisan serve --env=dusk.local
 
 # terminal 2
 php artisan dusk
@@ -55,7 +55,50 @@ php artisan dusk --filter AccountVerificationTest
 php artisan dusk --filter ProfileManagementTest
 ```
 
-Jika `php artisan serve --env=dusk` tidak tersedia di mesin Anda, serving manual dengan
+Catatan: `--env=dusk.local` dipakai karena repo ini memakai `.env.dusk.local` (gitignored).
+Jika di mesin Anda memakai `.env.dusk`, ganti menjadi `--env=dusk`.
+
+### Cheatsheet command test
+
+| Tujuan | Command |
+|---|---|
+| Serve Dusk DB (`foodbridge_dusk`) | `php artisan serve --env=dusk.local` |
+| Semua test Dusk (Chrome headless) | `php artisan dusk` |
+| Semua test Dusk + Chrome pop up | `php artisan dusk --browse` |
+| Satu file Dusk | `php artisan dusk --browse --filter CourierHandoverTest` |
+| Satu TC Dusk | `php artisan dusk --browse --filter test_tc23_03_foto_kosong_ditolak` |
+| Semua test Feature/Unit (sqlite) | `php artisan test` |
+| Satu file Feature/Unit | `php artisan test tests/Feature/Donor/CourierHandoverTest.php` |
+| Satu test Feature/Unit | `php artisan test --filter test_tc23_01` |
+
+### CourierHandoverTest — slow motion + Chrome pop up
+
+Command khusus untuk `tests/Browser/CourierHandoverTest.php`. Default-nya Chrome
+langsung pop up dan setiap aksi browser (visit, click, type, press, attach, wait)
+diberi jeda 500 ms lewat `SlowBrowser` khusus test ini:
+
+```sh
+php artisan dusk:courier-handover
+php artisan dusk:courier-handover --tc=03
+php artisan dusk:courier-handover --tc=03 --slowmo=1000
+php artisan dusk:courier-handover --slowmo=300
+php artisan dusk:courier-handover --headless
+```
+
+| Flag | Fungsi |
+|---|---|
+| `--tc=03` | Hanya jalankan TC tertentu (`01` s/d `07`, atau nama method lengkap) |
+| `--slowmo=1000` | Jeda antar aksi browser dalam ms (default `500`, `0` = tanpa jeda) |
+| `--headless` | Jalankan Chrome tanpa jendela (default: Chrome pop up) |
+
+Nilai `--slowmo` adalah jeda **per aksi browser**, bukan sekali di akhir test. Jadi
+`--slowmo=500` berarti sekitar setengah detik setelah tiap aksi; hindari angka ribuan
+besar untuk full suite karena total durasinya ikut memanjang.
+
+Flag yang sama juga bisa dipakai lewat `php artisan dusk` biasa dengan env:
+`DUSK_SLOW_MS=500 php artisan dusk --browse --filter CourierHandoverTest`.
+
+Jika `php artisan serve --env=dusk.local` tidak tersedia di mesin Anda, serving manual dengan
 PHP built-in server juga boleh, selama `APP_ENV=dusk` dan docroot-nya `public/`:
 
 ```powershell
@@ -132,7 +175,7 @@ Catatan storage: upload Dusk masih ke `storage/app/` yang sama dengan dev (tidak
 DB akan membengkak antar run. Reset hanya manual saat dibutuhkan:
 
 ```sh
-php artisan migrate:fresh --env=dusk
+php artisan migrate:fresh --env=dusk.local
 ```
 
 Dilarang menambahkan reset otomatis di dalam test.
@@ -152,10 +195,10 @@ dan `sisa_porsi = 0`; pengguna, klaim, dan transaksi lain tidak dihapus.
 
 | Gejala | Penyebab | Fix |
 |---|---|---|
-| `foodbridge_dusk` cuma ada `migrations` | `migrate --env=dusk` belum jalan, atau trait reset masih terpasang | Lepas trait, jalankan §2 |
+| `foodbridge_dusk` cuma ada `migrations` | `migrate --env=dusk.local` belum jalan, atau trait reset masih terpasang | Lepas trait, jalankan §2 |
 | Duplicate email di run ke-2 | Email statis | Terapkan §6 |
 | `TC-3-02` flaky | `assertDontSee` nama generik ketemu data run lama | Pakai nama unik run |
-| Data masuk `foodbridge` | Serve tanpa `--env=dusk` atau `.env.dusk` dihapus | Ulangi §4 |
+| Data masuk `foodbridge` | Serve tanpa `--env=dusk.local` / `.env.dusk` dihapus | Ulangi §4 |
 | `php artisan test` gagal MySQL | `phpunit.xml` diubah | Kembalikan ke sqlite `:memory:` |
 | Klik Dusk tidak berefek / Alpine tidak aktif / manifest Vite tidak ketemu | `public/hot` stale atau aset belum di-build | Jalankan `npm run build`; hapus `public/hot` bila tidak ada `npm run dev` |
 | `Makanan sudah kedaluwarsa.` muncul setelah klaim disetujui | Kolom `batas_konsumsi` bertipe `timestamp` dengan `ON UPDATE CURRENT_TIMESTAMP` | Jalankan migration `fix_batas_konsumsi_auto_update_on_food_posts_table` |

@@ -13,11 +13,26 @@ use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
+use Tests\Browser\Support\SlowBrowser;
 use Tests\DuskTestCase;
 
 class CourierHandoverTest extends DuskTestCase
 {
-    private const REVIEW_PAUSE = 1500;
+    private const DEFAULT_SLOW_MS = 500;
+
+    /**
+     * Hanya test ini yang memakai SlowBrowser agar slow-mo berlaku merata
+     * di setiap aksi tanpa pause() manual. Atur lewat env DUSK_SLOW_MS atau
+     * flag --slowmo pada `php artisan dusk:courier-handover`.
+     */
+    protected function newBrowser($driver)
+    {
+        return new SlowBrowser(
+            $driver,
+            null,
+            max(0, (int) env('DUSK_SLOW_MS', self::DEFAULT_SLOW_MS)),
+        );
+    }
 
     public function test_tc23_01_donor_melihat_data_pengemudi_lalu_menyerahkan_makanan(): void
     {
@@ -38,10 +53,8 @@ class CourierHandoverTest extends DuskTestCase
                 ->assertSee($driver['nopol'])
                 ->assertSee($driver['kode'])
                 ->attach('@foto-serah-terima-'.$claim->id, $photo)
-                ->pause(self::REVIEW_PAUSE)
                 ->press('@complete-courier-'.$claim->id)
-                ->waitForText('Makanan sudah diserahkan')
-                ->pause(self::REVIEW_PAUSE);
+                ->waitForText('Makanan sudah diserahkan');
         });
 
         $this->assertSame('completed', Claim::find($claim->id)->status);
@@ -68,8 +81,7 @@ class CourierHandoverTest extends DuskTestCase
                 ->waitFor('@courier-handover-form-'.$claim->id)
                 ->attach('@foto-serah-terima-'.$claim->id, $photo)
                 ->press('@complete-courier-'.$claim->id)
-                ->waitForText('Makanan sudah diserahkan')
-                ->pause(self::REVIEW_PAUSE);
+                ->waitForText('Makanan sudah diserahkan');
 
             // Donor melihat badge Selesai + waktu, form tidak tampil lagi.
             $browser->visit('/donor/claims?claim='.$claim->id)
@@ -86,8 +98,7 @@ class CourierHandoverTest extends DuskTestCase
                 ->press('@login-submit')
                 ->waitForLocation('/dashboard/penerima')
                 ->visit('/recipient/claims?claim='.$claim->id)
-                ->assertSee('Selesai')
-                ->pause(self::REVIEW_PAUSE);
+                ->assertSee('Selesai');
         });
 
         $notification = InAppNotification::query()
@@ -105,8 +116,7 @@ class CourierHandoverTest extends DuskTestCase
                 ->press('@login-submit')
                 ->waitForLocation('/dashboard/penerima')
                 ->visit('/notifikasi/'.$notification->id)
-                ->waitForLocation('/recipient/claims')
-                ->pause(self::REVIEW_PAUSE);
+                ->waitForLocation('/recipient/claims');
         });
 
         $this->deleteHandoverPhoto($claim->id);
@@ -126,11 +136,9 @@ class CourierHandoverTest extends DuskTestCase
                 ->click('@donor-claim-detail-'.$claim->id)
                 ->waitFor('@courier-handover-form-'.$claim->id)
                 ->press('@complete-courier-'.$claim->id)
-                ->pause(2000)
                 ->click('@donor-claim-detail-'.$claim->id)
                 ->waitFor('@courier-handover-errors-'.$claim->id)
-                ->assertSee('Foto kurir wajib diunggah.')
-                ->pause(self::REVIEW_PAUSE);
+                ->assertSee('Foto kurir wajib diunggah.');
         });
 
         $this->assertSame('approved', Claim::find($claim->id)->status);
@@ -153,11 +161,9 @@ class CourierHandoverTest extends DuskTestCase
                 ->waitFor('@courier-handover-form-'.$claim->id)
                 ->attach('@foto-serah-terima-'.$claim->id, $pdf)
                 ->press('@complete-courier-'.$claim->id)
-                ->pause(2000)
                 ->click('@donor-claim-detail-'.$claim->id)
                 ->waitFor('@courier-handover-errors-'.$claim->id)
-                ->assertSee('Foto harus berformat JPG, JPEG, PNG, atau WEBP.')
-                ->pause(self::REVIEW_PAUSE);
+                ->assertSee('Foto harus berformat JPG, JPEG, PNG, atau WEBP.');
         });
 
         $this->assertSame('approved', Claim::find($claim->id)->status);
@@ -181,11 +187,9 @@ class CourierHandoverTest extends DuskTestCase
                     ->waitFor('@courier-handover-form-'.$claim->id)
                     ->attach('@foto-serah-terima-'.$claim->id, $oversize)
                     ->press('@complete-courier-'.$claim->id)
-                    ->pause(2000)
                     ->click('@donor-claim-detail-'.$claim->id)
                     ->waitFor('@courier-handover-errors-'.$claim->id)
-                    ->assertSee('Ukuran foto maksimal 2 MB.')
-                    ->pause(self::REVIEW_PAUSE);
+                    ->assertSee('Ukuran foto maksimal 2 MB.');
             });
         } finally {
             @unlink($oversize);
@@ -211,8 +215,7 @@ class CourierHandoverTest extends DuskTestCase
                 ->waitFor('@courier-handover-form-'.$claim->id)
                 ->attach('@foto-serah-terima-'.$claim->id, $photo)
                 ->press('@complete-courier-'.$claim->id)
-                ->waitForText('Makanan sudah diserahkan')
-                ->pause(self::REVIEW_PAUSE);
+                ->waitForText('Makanan sudah diserahkan');
 
             // Form tidak tampil lagi pada klaim yang selesai.
             $browser->visit('/donor/claims?claim='.$claim->id)
@@ -228,8 +231,7 @@ class CourierHandoverTest extends DuskTestCase
                 .'document.body.appendChild(f);f.submit();'
             );
             // POST ulang tanpa foto ditolak (redirect validasi) dan tidak mengubah data.
-            $browser->waitForText('Diserahkan')
-                ->pause(self::REVIEW_PAUSE);
+            $browser->waitForText('Diserahkan');
         });
 
         $this->assertSame('completed', Claim::find($claim->id)->status);
@@ -270,8 +272,7 @@ class CourierHandoverTest extends DuskTestCase
                 ->assertDontSee($driver['nama'])
                 ->visit('/donor/claims?claim='.$claim->id)
                 ->assertDontSee($driver['nama'])
-                ->assertDontSee($driver['kode'])
-                ->pause(self::REVIEW_PAUSE);
+                ->assertDontSee($driver['kode']);
         });
 
         $this->assertSame('approved', Claim::find($claim->id)->status);
