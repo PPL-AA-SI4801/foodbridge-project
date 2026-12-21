@@ -36,6 +36,8 @@ class AccountBlockingTest extends DuskTestCase
                 ->assertSee('Manajemen Pengguna')
                 ->type('#q', $donor->email)
                 ->press('Filter')
+                ->waitUntil("window.location.search.includes('q=')", 5)
+                ->waitForText($donor->nama)
                 ->assertSee($donor->nama)
                 ->click("@block-toggle-{$donor->id}")
                 ->type("@block-reason-{$donor->id}", 'Terbukti menyalahgunakan data penerima.')
