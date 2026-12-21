@@ -135,7 +135,7 @@ class CourierHandoverTest extends DuskTestCase
                 ->visit('/donor/claims?claim='.$claim->id)
                 ->click('@donor-claim-detail-'.$claim->id)
                 ->waitFor('@courier-handover-form-'.$claim->id)
-                ->press('@complete-courier-'.$claim->id)
+                ->waitForReload(fn (Browser $browser) => $browser->press('@complete-courier-'.$claim->id))
                 ->click('@donor-claim-detail-'.$claim->id)
                 ->waitFor('@courier-handover-errors-'.$claim->id)
                 ->assertSee('Foto kurir wajib diunggah.');
@@ -160,7 +160,7 @@ class CourierHandoverTest extends DuskTestCase
                 ->click('@donor-claim-detail-'.$claim->id)
                 ->waitFor('@courier-handover-form-'.$claim->id)
                 ->attach('@foto-serah-terima-'.$claim->id, $pdf)
-                ->press('@complete-courier-'.$claim->id)
+                ->waitForReload(fn (Browser $browser) => $browser->press('@complete-courier-'.$claim->id))
                 ->click('@donor-claim-detail-'.$claim->id)
                 ->waitFor('@courier-handover-errors-'.$claim->id)
                 ->assertSee('Foto harus berformat JPG, JPEG, PNG, atau WEBP.');
@@ -186,7 +186,7 @@ class CourierHandoverTest extends DuskTestCase
                     ->click('@donor-claim-detail-'.$claim->id)
                     ->waitFor('@courier-handover-form-'.$claim->id)
                     ->attach('@foto-serah-terima-'.$claim->id, $oversize)
-                    ->press('@complete-courier-'.$claim->id)
+                    ->waitForReload(fn (Browser $browser) => $browser->press('@complete-courier-'.$claim->id))
                     ->click('@donor-claim-detail-'.$claim->id)
                     ->waitFor('@courier-handover-errors-'.$claim->id)
                     ->assertSee('Ukuran foto maksimal 2 MB.');
