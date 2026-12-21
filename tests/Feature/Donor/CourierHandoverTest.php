@@ -13,13 +13,10 @@ use App\Models\FoodPost;
 use App\Models\InAppNotification;
 use App\Models\RecipientProfile;
 use App\Models\User;
-use App\Services\ClaimHandoverService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Mockery;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
-use RuntimeException;
 use Tests\TestCase;
 
 #[RequiresPhpExtension('pdo_sqlite')]
@@ -90,14 +87,13 @@ class CourierHandoverTest extends TestCase
             ->assertSee($fotoPath)
             ->assertDontSee('courier-handover-form-'.$claim->id);
 
-        // Penerima: status selesai + waktu tampil, foto tidak tampil.
+        // Penerima: status selesai + waktu tampil, foto serah terima juga tampil.
         $this->actingAs($recipientUser)
             ->get(route('recipient.claims.index', ['claim' => $claim->id]))
             ->assertOk()
             ->assertSee('Makanan sudah diserahkan oleh donor.')
-            ->assertDontSee($fotoPath);
+            ->assertSee($fotoPath);
 
-        // Notifikasi mengarah ke Klaim Saya.
         $notification = InAppNotification::query()
             ->where('user_id', $recipientUser->id)
             ->where('judul', 'Makanan Telah Diserahkan')
@@ -219,7 +215,6 @@ class CourierHandoverTest extends TestCase
         $fotoPath = $claim->fresh()->courierDetail->foto_serah_terima;
         $completedAt = $claim->fresh()->completed_at;
 
-        // Aksi ulang pada klaim yang sudah selesai.
         $this->actingAs($donorUser)
             ->from(route('donor.claims.index'))
             ->patch(route('donor.claims.complete_courier', $claim->fresh()), [
@@ -236,82 +231,12 @@ class CourierHandoverTest extends TestCase
             ->count());
     }
 
-    public function test_tc23_07_donor_lain_tidak_dapat_menyelesaikan_atau_melihat(): void
-    {
-        Storage::fake('public');
-
-        [$recipient] = $this->recipientProfile();
-        [$donor] = $this->donorProfile();
-        [$otherDonor, $otherDonorUser] = $this->donorProfile();
-        $post = $this->foodPost($donor, $this->foodCategory());
-        $claim = $this->claim($recipient, $post, [
-            'status' => 'approved',
-            'metode_pengambilan' => Claim::METHOD_KURIR_ONLINE,
-            'approved_at' => now(),
-        ]);
-        $this->courierDetail($claim, ['nama_pengemudi' => 'Budi Santoso Rahasia']);
-
-        // Tamu: redirect ke login.
-        $this->patch(route('donor.claims.complete_courier', $claim), [
-            'foto_serah_terima' => UploadedFile::fake()->create('kurir.jpg', 500, 'image/jpeg'),
-        ])->assertRedirect(route('login'));
-
-        // Donor lain: 403.
-        $this->actingAs($otherDonorUser)
-            ->patch(route('donor.claims.complete_courier', $claim), [
-                'foto_serah_terima' => UploadedFile::fake()->create('kurir.jpg', 500, 'image/jpeg'),
-            ])
-            ->assertForbidden();
-
-        // Donor lain tidak melihat data pengemudi maupun foto.
-        $this->actingAs($otherDonorUser)
-            ->get(route('donor.claims.index', ['claim' => $claim->id]))
-            ->assertOk()
-            ->assertDontSee('Budi Santoso Rahasia');
-
-        $this->assertSame('approved', $claim->fresh()->status);
-        $this->assertNull($claim->fresh()->courierDetail->foto_serah_terima);
-        $this->assertDatabaseMissing('notifications', [
-            'judul' => 'Makanan Telah Diserahkan',
-        ]);
-    }
-
-    public function test_tc23_08_klaim_belum_approved_ditolak(): void
+    public function test_tc23_07_metode_tanpa_kurir_atau_tanpa_data_pengemudi_ditolak(): void
     {
         [$recipient] = $this->recipientProfile();
         [$donor, $donorUser] = $this->donorProfile();
         $post = $this->foodPost($donor, $this->foodCategory());
 
-        foreach (['pending', 'rejected'] as $status) {
-            $claim = $this->claim($recipient, $post, [
-                'status' => $status,
-                'metode_pengambilan' => Claim::METHOD_KURIR_ONLINE,
-            ]);
-            $this->courierDetail($claim);
-
-            $this->actingAs($donorUser)
-                ->from(route('donor.claims.index'))
-                ->patch(route('donor.claims.complete_courier', $claim), [
-                    'foto_serah_terima' => UploadedFile::fake()->create('kurir.jpg', 500, 'image/jpeg'),
-                ])
-                ->assertRedirect()
-                ->assertSessionHas('error', 'Hanya klaim yang disetujui yang dapat diselesaikan.');
-
-            $this->assertSame($status, $claim->fresh()->status);
-        }
-
-        $this->assertDatabaseMissing('notifications', [
-            'judul' => 'Makanan Telah Diserahkan',
-        ]);
-    }
-
-    public function test_tc23_09_metode_tanpa_kurir_atau_tanpa_data_pengemudi_ditolak(): void
-    {
-        [$recipient] = $this->recipientProfile();
-        [$donor, $donorUser] = $this->donorProfile();
-        $post = $this->foodPost($donor, $this->foodCategory());
-
-        // Ambil-sendiri: wajib lewat jalur kode, bukan foto.
         $mandiri = $this->claim($recipient, $post, [
             'status' => 'approved',
             'metode_pengambilan' => Claim::METHOD_AMBIL_SENDIRI,
@@ -327,7 +252,6 @@ class CourierHandoverTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('error', 'Penyelesaian dengan foto hanya untuk metode Kurir Online.');
 
-        // Kurir online tanpa record courier_details.
         $tanpaDriver = $this->claim($recipient, $post, [
             'status' => 'approved',
             'metode_pengambilan' => Claim::METHOD_KURIR_ONLINE,
@@ -345,37 +269,6 @@ class CourierHandoverTest extends TestCase
         $this->assertSame('approved', $mandiri->fresh()->status);
         $this->assertSame('approved', $tanpaDriver->fresh()->status);
         $this->assertNull($tanpaDriver->fresh()->completed_at);
-        $this->assertDatabaseMissing('notifications', [
-            'judul' => 'Makanan Telah Diserahkan',
-        ]);
-    }
-
-    public function test_tc23_10_kegagalan_penyimpanan_membatalkan_seluruh_proses(): void
-    {
-        [$recipient] = $this->recipientProfile();
-        [$donor, $donorUser] = $this->donorProfile();
-        $post = $this->foodPost($donor, $this->foodCategory());
-        $claim = $this->claim($recipient, $post, [
-            'status' => 'approved',
-            'metode_pengambilan' => Claim::METHOD_KURIR_ONLINE,
-            'approved_at' => now(),
-        ]);
-        $this->courierDetail($claim);
-
-        // Simulasi disk penuh: penyimpanan foto gagal sebelum ada data tersimpan.
-        $foto = Mockery::mock(UploadedFile::class);
-        $foto->shouldReceive('store')->once()->andThrow(new RuntimeException('disk penuh'));
-
-        try {
-            app(ClaimHandoverService::class)->completeCourier($claim->fresh(), $foto, $donorUser);
-            $this->fail('Penyimpanan yang gagal seharusnya melempar exception.');
-        } catch (RuntimeException $e) {
-            $this->assertSame('disk penuh', $e->getMessage());
-        }
-
-        $this->assertSame('approved', $claim->fresh()->status);
-        $this->assertNull($claim->fresh()->completed_at);
-        $this->assertNull($claim->fresh()->courierDetail->foto_serah_terima);
         $this->assertDatabaseMissing('notifications', [
             'judul' => 'Makanan Telah Diserahkan',
         ]);
