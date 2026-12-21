@@ -112,6 +112,93 @@ class AdminDataManagementTest extends DuskTestCase
         $this->assertSame(7, (int) $post->fresh()->sisa_porsi);
     }
 
+    /**
+     * TC-18-02: Administrator mengubah nama, nomor HP, dan profil usaha akun donor.
+     */
+    public function test_tc_18_02_administrator_can_update_a_user(): void
+    {
+        $admin = $this->createAdmin();
+        [$donor, $profile] = $this->createDonor();
+        $suffix = strtolower(Str::random(10));
+        $newName = 'Donor Diubah '.$suffix;
+        $newBusinessName = 'Dapur Diubah '.$suffix;
+
+        $this->browse(function (Browser $browser) use ($admin, $donor, $newName, $newBusinessName) {
+            $browser->loginAs($admin)
+                ->visit('/admin/users?q='.urlencode($donor->email))
+                ->waitForText($donor->nama)
+                ->click('a[href$="/admin/users/'.$donor->id.'/edit"]')
+                ->waitForLocation("/admin/users/{$donor->id}/edit")
+                ->assertSee('Ubah Akun Pengguna')
+                ->assertInputValue('email', $donor->email)
+                ->clear('nama')
+                ->type('nama', $newName)
+                ->clear('no_hp')
+                ->type('no_hp', '089876543210')
+                ->clear('nama_usaha')
+                ->type('nama_usaha', $newBusinessName)
+                ->press('Simpan Perubahan')
+                ->waitForLocation('/admin/users')
+                ->assertSee('Akun '.$newName.' berhasil diperbarui.');
+        });
+
+        $donor->refresh();
+        $this->assertSame($newName, $donor->nama);
+        $this->assertSame('089876543210', $donor->no_hp);
+        $this->assertSame(Role::Donor, $donor->role);
+        $this->assertSame($newBusinessName, $profile->fresh()->nama_usaha);
+    }
+
+    /**
+     * TC-18-03: Administrator menghapus akun donor yang belum punya postingan.
+     */
+    public function test_tc_18_03_administrator_can_delete_a_user(): void
+    {
+        $admin = $this->createAdmin();
+        [$donor, $profile] = $this->createDonor();
+
+        $this->browse(function (Browser $browser) use ($admin, $donor) {
+            $browser->loginAs($admin)
+                ->visit('/admin/users?q='.urlencode($donor->email))
+                ->waitForText($donor->nama)
+                ->click('@delete-user-'.$donor->id)
+                ->waitForDialog()
+                ->acceptDialog()
+                ->waitForText('Akun berhasil dihapus.')
+                ->assertPathIs('/admin/users')
+                ->assertDontSee($donor->email);
+        });
+
+        $this->assertDatabaseMissing('users', ['id' => $donor->id]);
+        $this->assertDatabaseMissing('donor_profiles', ['id' => $profile->id]);
+    }
+
+    /**
+     * TC-18-04: Akun donor yang masih punya postingan makanan tidak bisa dihapus.
+     */
+    public function test_tc_18_04_donor_with_food_posts_cannot_be_deleted(): void
+    {
+        $admin = $this->createAdmin();
+        [$donor, $profile] = $this->createDonor();
+        $category = FoodCategory::create(['nama_kategori' => 'Lauk '.strtolower(Str::random(10))]);
+        $this->createFoodPost($profile, $category, 'Postingan Donor '.strtolower(Str::random(10)));
+
+        $this->browse(function (Browser $browser) use ($admin, $donor) {
+            $browser->loginAs($admin)
+                ->visit('/admin/users?q='.urlencode($donor->email))
+                ->waitForText($donor->nama)
+                ->click('@delete-user-'.$donor->id)
+                ->waitForDialog()
+                ->acceptDialog()
+                ->waitForText('Akun donor tidak dapat dihapus karena masih memiliki postingan makanan.')
+                ->visit('/admin/users?q='.urlencode($donor->email))
+                ->waitForText($donor->nama)
+                ->assertSee($donor->email);
+        });
+
+        $this->assertDatabaseHas('users', ['id' => $donor->id]);
+    }
+
     private function createAdmin(): User
     {
         return User::factory()->create([
